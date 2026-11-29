@@ -49,6 +49,9 @@ namespace Grindstone {
 			}
 		}
 
+		private static readonly Assembly coreAssembly = typeof(HostBridge).Assembly;
+		private static readonly string coreAssemblyName = coreAssembly.GetName().Name!;
+
 		[UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
 		public static int LoadAssembly(IntPtr assemblyPathPtr) {
 			string assemblyPath = Marshal.PtrToStringAnsi(assemblyPathPtr)!;
@@ -56,19 +59,25 @@ namespace Grindstone {
 				Grindstone.Logger.Print($"Trying to load assembly '{assemblyPath}'.");
 
 				if (assemblyContext == null) {
-					Grindstone.Logger.PrintError("Trying to load an assembly without calling CreateAppDomain first! We'll do it for you but this should be handled by C++.");
+					Grindstone.Logger.PrintError("Trying to load an assembly without calling CreateAppDomain first!");
 					return 0;
 				}
 
-				Assembly assembly = assemblyContext.LoadFromAssemblyPath(assemblyPath);
+				int nameHash = assemblyPath.GetHashCode();
+
+				// Don't reload asset assembly.
+				if (Path.GetFileNameWithoutExtension(assemblyPath) == coreAssemblyName) {
+					loadedAssemblies[nameHash] = coreAssembly;
+					return nameHash;
+				}
+
+				Assembly assembly = assemblyContext.LoadFromAssemblyPathAsMemory(assemblyPath);
 				if (assembly == null) {
 					Grindstone.Logger.PrintError($"Failed loading assembly from path '{assemblyPath}'.");
 					return 0;
 				}
 
-				int nameHash = assemblyPath.GetHashCode();
-				loadedAssemblies.Add(nameHash, assembly);
-
+				loadedAssemblies[nameHash] = assembly;
 				return nameHash;
 			}
 			catch (Exception ex) {
@@ -344,7 +353,8 @@ namespace Grindstone {
 			Component,
 			Float, Float2, Float3, Float4,
 			Int, Bool, String,
-			Quaternion
+			Quaternion,
+			AssetReference
 		}
 
 		[System.Serializable, StructLayout(LayoutKind.Sequential)]
@@ -371,6 +381,16 @@ namespace Grindstone {
 			uint size
 		) {
 			switch (fieldType) {
+				case InspectorFieldType.AssetReference: {
+					Grindstone.AssetReference<int> v = (Grindstone.AssetReference<int>)field.GetValue(obj)!;
+					*(Grindstone.AssetReference<int>*)dest = v;
+					break;
+				}
+				case InspectorFieldType.Entity: {
+					Grindstone.Entity v = (Grindstone.Entity)field.GetValue(obj)!;
+					*(Grindstone.Entity*)dest = v;
+					break;
+				}
 				case InspectorFieldType.Float: {
 					float v = (float)field.GetValue(obj)!;
 					*(float*)dest = v;
@@ -416,19 +436,41 @@ namespace Grindstone {
 			}
 		}
 
+		private static bool IsAssetReference(Type t) {
+			if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(AssetReference<>))
+			{
+				return true;
+			}
+			return false;
+		}
+
+		private static bool IsAssetReference(Type t, out Type? assetClassType) {
+			assetClassType = null;
+			if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(AssetReference<>))
+			{
+				assetClassType = t.GetGenericArguments()[0];
+				return true;
+			}
+			return false;
+		}
+
 		private static InspectorFieldType GetInspectorFieldType(Type t) {
+			if (t == typeof(Grindstone.Entity)) return InspectorFieldType.Entity;
+			if (IsAssetReference(t)) return InspectorFieldType.AssetReference;
 			if (t == typeof(float)) return InspectorFieldType.Float;
-			if (t == typeof(Vector2)) return InspectorFieldType.Float2;
-			if (t == typeof(Vector3)) return InspectorFieldType.Float3;
-			if (t == typeof(Vector4)) return InspectorFieldType.Float4;
+			if (t == typeof(Grindstone.Math.Float2)) return InspectorFieldType.Float2;
+			if (t == typeof(Grindstone.Math.Float3)) return InspectorFieldType.Float3;
+			if (t == typeof(Grindstone.Math.Float4)) return InspectorFieldType.Float4;
 			if (t == typeof(int)) return InspectorFieldType.Int;
 			if (t == typeof(bool)) return InspectorFieldType.Bool;
 			if (t == typeof(string)) return InspectorFieldType.String;
-			if (t == typeof(Quaternion)) return InspectorFieldType.Quaternion;
+			if (t == typeof(Grindstone.Math.Quaternion)) return InspectorFieldType.Quaternion;
 			return InspectorFieldType.Unknown;
 		}
 
 		private static uint GetValueSize(InspectorFieldType t) => t switch {
+			InspectorFieldType.Entity      => 24,
+			InspectorFieldType.AssetReference => 16,
 			InspectorFieldType.Float      => 4,
 			InspectorFieldType.Float2     => 8,
 			InspectorFieldType.Float3     => 12,
@@ -553,6 +595,8 @@ namespace Grindstone {
 					InspectorFieldType fieldType = GetInspectorFieldType(field.FieldType);
 
 					object? boxed = fieldType switch {
+						InspectorFieldType.AssetReference => *(AssetReference<int>*)valuePtr,
+						InspectorFieldType.Entity => *(Entity*)valuePtr,
 						InspectorFieldType.Float => *(float*)valuePtr,
 						InspectorFieldType.Float2 => *(Vector2*)valuePtr,
 						InspectorFieldType.Float3 => *(Vector3*)valuePtr,

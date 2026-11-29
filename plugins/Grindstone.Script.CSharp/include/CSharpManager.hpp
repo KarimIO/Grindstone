@@ -24,6 +24,7 @@ namespace Grindstone {
 			Float, Float2, Float3, Float4,
 			Int, Bool, String,
 			Quaternion,
+			AssetReference,
 			Color
 		};
 
