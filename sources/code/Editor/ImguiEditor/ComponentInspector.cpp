@@ -141,6 +141,105 @@ static void RenderField(void* componentPtr, Grindstone::Scripting::CSharp::Field
 	auto setterCallback = field.setterCallback;
 
 	switch (field.fieldType) {
+	case FieldT::AssetReference: {
+		auto assetManager = Editor::Manager::GetEngineCore().assetManager;
+
+		GenericAssetReference* assetReference = (GenericAssetReference*)offset;
+
+		AssetType assetType = AssetType::Undefined; // assetReferenceType->assetType;
+		Uuid uuid = assetReference->uuid;
+		bool hasValue = uuid.IsValid();
+		std::string name = "Unassigned";
+		Grindstone::Editor::AssetRegistry::Entry entry;
+		if (hasValue && Editor::Manager::GetInstance().GetAssetRegistry().TryGetAssetData(uuid, entry)) {
+			name = entry.displayName;
+		}
+
+		std::string buttonText = (name + "##" + field.name);
+		ImVec2 buttonSize = {ImGui::GetContentRegionAvail().x, 24};
+		ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign,
+							ImVec2(0.0f, 0.5f));
+		if (ImGui::Button(buttonText.c_str(), buttonSize)) {
+			std::function<void(Uuid, std::string)> callback =
+				[assetManager, assetReference, assetType, hasValue](
+					Uuid newUuid, std::string path) {
+					// Handle old value
+					if (hasValue) {
+						assetManager->DecrementAssetCount(
+							assetType, assetReference->uuid);
+					}
+
+					// Handle new value
+					assetReference->uuid = newUuid;
+					assetManager->IncrementAssetCount(assetType, newUuid);
+				};
+
+			auto imguiEditor = &Grindstone::Editor::Manager::GetInstance().GetImguiEditor();
+			imguiEditor->PromptAssetPicker(assetType, callback);
+		}
+
+		if (ImGui::BeginDragDropTarget()) {
+			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(GetAssetTypeToString(assetType))) {
+				Uuid newUuid = *static_cast<Uuid*>(payload->Data);
+				Editor::AssetRegistry::Entry entry;
+				if (Editor::Manager::GetInstance()
+						.GetAssetRegistry()
+						.TryGetAssetData(newUuid, entry)) {
+					// Handle old value
+					if (hasValue) {
+						assetManager->DecrementAssetCount(assetType, uuid);
+					}
+
+					// Handle new value
+					assetReference->uuid = newUuid;
+					assetManager->IncrementAssetCount(assetType, newUuid);
+				}
+			}
+
+			ImGui::EndDragDropTarget();
+		}
+		ImGui::PopStyleVar();
+		break;
+	}
+	case FieldT::Entity: {
+		entt::entity& targetEntity = *(entt::entity*)offset;
+
+		std::string name = "Unassigned";
+
+		entt::registry& registry = Grindstone::EngineCore::GetInstance().GetWorldContextManager()->GetActiveWorldContextSet()->GetEntityRegistry(); // entity.GetSceneEntityRegistry();
+
+		if (targetEntity != entt::null) {
+			Grindstone::TagComponent& tagComponent = registry.get<Grindstone::TagComponent>(targetEntity);
+			if (!tagComponent.tag.empty()) {
+				name = tagComponent.tag;
+			}
+		}
+
+		std::string buttonText = (name + "##" + field.name);
+		ImVec2 buttonSize = {ImGui::GetContentRegionAvail().x, 24};
+		ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign,
+							ImVec2(0.0f, 0.5f));
+		if (ImGui::Button(buttonText.c_str(), buttonSize)) {
+		}
+
+		if (ImGui::BeginDragDropTarget()) {
+			if (const ImGuiPayload* payload =
+					ImGui::AcceptDragDropPayload("Entity")) {
+				ECS::Entity newTargetEntity =
+					*static_cast<ECS::Entity*>(payload->Data);
+				entt::entity newTargetEntityHandle =
+					newTargetEntity.GetHandle();
+				if (newTargetEntity.GetSceneEntityRegistry().valid(
+						newTargetEntityHandle)) {
+					targetEntity = newTargetEntityHandle;
+				}
+			}
+
+			ImGui::EndDragDropTarget();
+		}
+		ImGui::PopStyleVar();
+		break;
+	}
 	case FieldT::Bool: {
 		ImGui::Checkbox(
 			namePtr,
