@@ -466,12 +466,12 @@ std::pair<Grindstone::Buffer, std::vector<FieldMetaData>> CSharpManager::GetFiel
 
 	std::vector<FieldMetaData> fields(res.fieldCount);
 	for (uint32_t i = 0; i < res.fieldCount; ++i) {
-		auto& dst = fields[i];
-		auto& src = fieldsManaged[i];
+		FieldMetaData& dst = fields[i];
+		const FieldMetaDataBlittable& src = fieldsManaged[i];
 
+		dst.name = src.name;
 		dst.displayName = src.displayName;
 		dst.fieldType = src.fieldType;
-		dst.name = src.name;
 		dst.valueArenaOffset = src.valueArenaOffset;
 		dst.valueArenaSize = src.valueArenaSize;
 		dst.setterCallback = src.setterCallback;
