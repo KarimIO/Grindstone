@@ -22,14 +22,14 @@ namespace Grindstone::Renderer {
 		const Grindstone::Rendering::AssetRendererFilter& filter,
 		const Grindstone::Renderer::CullingFrustum& frustum,
 		const glm::mat4& viewMatrix,
-		std::function<void(
+		void(*submeshCallback)(
 			std::vector<RenderTask>&,
 			const Grindstone::HashedString,
 			const Mesh3dAsset::Submesh&,
 			const Mesh3dAsset*,
 			const MeshComponentType&,
 			const MeshRendererComponent&
-		)> submeshCallback
+		)
 	) {
 		GRIND_PROFILE_SCOPE("GenerateTaskList");
 		std::vector<RenderTask> renderTasks;
@@ -144,31 +144,29 @@ namespace Grindstone::Renderer {
 		const GraphicsAPI::PipelineLayout* pipelineLayout = nullptr;
 		const GraphicsAPI::GraphicsPipeline* graphicsPipeline = nullptr;
 		const GraphicsAPI::DescriptorSet* materialDescriptorSet = nullptr;
+		const GraphicsAPI::VertexArrayObject* vertexArrayObject = nullptr;
 
 		for (const RenderTask& renderTask : renderTasks) {
 			if (graphicsPipeline != renderTask.pipeline) {
 				graphicsPipeline = renderTask.pipeline;
 				pipelineLayout = graphicsPipeline->pipelineLayout;
 				commandBuffer->BindGraphicsPipeline(renderTask.pipeline);
+				commandBuffer->BindGraphicsDescriptorSet(pipelineLayout, &engineDescriptorSet, 0, 1);
 				renderingStats.pipelineBinds += 1;
 			}
 
-			commandBuffer->BindVertexArrayObject(renderTask.vertexArrayObject);
-
 			if (renderTask.materialDescriptorSet != materialDescriptorSet) {
-				std::array<GraphicsAPI::DescriptorSet*, 3> descriptors = {
-					engineDescriptorSet,
-					renderTask.materialDescriptorSet,
-					renderTask.perDrawDescriptorSet,
-				};
-				commandBuffer->BindGraphicsDescriptorSet(
-					pipelineLayout,
-					descriptors.data(),
-					0,
-					static_cast<uint32_t>(descriptors.size())
-				);
+				materialDescriptorSet = renderTask.materialDescriptorSet;
+				commandBuffer->BindGraphicsDescriptorSet(pipelineLayout, &materialDescriptorSet, 1u, 1u);
 				renderingStats.materialBinds += 1;
 			}
+
+			if (vertexArrayObject != renderTask.vertexArrayObject) {
+				vertexArrayObject = renderTask.vertexArrayObject;
+				commandBuffer->BindVertexArrayObject(vertexArrayObject);
+			}
+			
+			commandBuffer->BindGraphicsDescriptorSet(pipelineLayout, &renderTask.perDrawDescriptorSet, 2u, 1u);
 
 			renderingStats.drawCalls += 1;
 			renderingStats.vertices += renderTask.indexCount;
