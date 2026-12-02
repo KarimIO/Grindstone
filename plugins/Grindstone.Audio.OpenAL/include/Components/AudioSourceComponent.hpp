@@ -10,7 +10,16 @@ namespace Grindstone {
 	class WorldContextSet;
 
 	struct AudioSourceComponent {
+		
+		static void Construct(Grindstone::WorldContextSet& worldContextSet, entt::entity entity);
+		static void Destroy(Grindstone::WorldContextSet& worldContextSet, entt::entity entity);
+
+		void Play();
+		void Pause();
+		void Stop();
+
 		AssetReference<Audio::AudioClipAsset> audioClip;
+		bool playOnStart = false;
 		bool isLooping = false;
 		float volume = 1.f;
 		float pitch = 1.f;
@@ -18,7 +27,4 @@ namespace Grindstone {
 
 		REFLECT("AudioSource")
 	};
-
-	void SetupAudioSourceComponent(Grindstone::WorldContextSet& cxtSet, entt::entity);
-	void DestroyAudioSourceComponent(Grindstone::WorldContextSet& cxtSet, entt::entity);
 }

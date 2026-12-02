@@ -285,6 +285,13 @@ bool AssetRegistry::TryGetAssetData(Uuid uuid, AssetRegistry::Entry& outEntry) c
 }
 
 void AssetRegistry::FindAllFilesOfType(AssetType assetType, std::vector<Entry>& outEntries) const {
+	if (assetType == AssetType::Undefined) {
+		for (const auto& [_, entry] : assets) {
+			outEntries.push_back(entry);
+		}
+		return;
+	}
+
 	for (const auto& [_, entry] : assets) {
 		if (entry.assetType == assetType) {
 			outEntries.push_back(entry);

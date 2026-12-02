@@ -2,10 +2,11 @@
 
 #include <string>
 #include <vector>
-#include <filesystem>
+
+#include <alc.h>
+
+#include "OneShotManager.hpp"
 #include "Source.hpp"
-#include "al.h"
-#include "alc.h"
 
 namespace Grindstone::Audio {
 	class Core {
@@ -15,9 +16,13 @@ namespace Grindstone::Audio {
 
 		static Audio::Core& GetInstance();
 		virtual bool GetAvailableDevices(std::vector<std::string>& devicesVec, ALCdevice* device);
+		Grindstone::Audio::OneShotManager& GetOneShotManager();
+
 	private:
 		ALCdevice* device = nullptr;
 		ALCcontext* context = nullptr;
 		static Core* instance;
+
+		Grindstone::Audio::OneShotManager oneShotManager;
 	};
 }

@@ -43,6 +43,7 @@ namespace Grindstone {
 	using CreateAppDomainFnPtr = void (*)(void*);
 	using LoadAssemblyFnPtr = AssemblyHash(*)(void*);
 	using CreateObjectFnPtr = void* (*)(AssemblyHash, void*);
+	using CloneObjectFnPtr = void* (*)(void*, uint32_t, void*);
 	using CreateComponentFnPtr = void* (*)(AssemblyHash, void*, uint32_t, void*);
 	using CallLifetimeFnPtr = void (*)(void*);
 	using DestroyObjectFnPtr = void (*)(void*);
@@ -63,6 +64,7 @@ namespace Grindstone {
 		VoidFnPtr UnloadAppDomain;
 		LoadAssemblyFnPtr LoadAssembly;
 		CreateObjectFnPtr CreateObject;
+		CloneObjectFnPtr CloneObject;
 		CreateComponentFnPtr CreateComponent;
 		DestroyObjectFnPtr DestroyObject;
 		CallLifetimeFnPtr CallOnAttach;
@@ -246,6 +248,7 @@ static bool LoadGrindstoneCoreFunctions() {
 	bool hasLoadedLoadAssemblyFn = LoadGrindstoneCoreFunction(coreDllWide, "LoadAssembly", reinterpret_cast<void**>(&csharpGlobals.LoadAssembly));
 	bool hasLoadedComponentObjFn = LoadGrindstoneCoreFunction(coreDllWide, "CreateComponent", reinterpret_cast<void**>(&csharpGlobals.CreateComponent));
 	bool hasLoadedCreateObjFn = LoadGrindstoneCoreFunction(coreDllWide, "CreateObject", reinterpret_cast<void**>(&csharpGlobals.CreateObject));
+	bool hasLoadedCloneObjFn = LoadGrindstoneCoreFunction(coreDllWide, "CloneObject", reinterpret_cast<void**>(&csharpGlobals.CloneObject));
 	bool hasLoadedDestroyObjFn = LoadGrindstoneCoreFunction(coreDllWide, "DestroyObject", reinterpret_cast<void**>(&csharpGlobals.DestroyObject));
 	bool hasLoadedOnAttachFn = LoadGrindstoneCoreFunction(coreDllWide, "CallOnAttach", reinterpret_cast<void**>(&csharpGlobals.CallOnAttach));
 	bool hasLoadedOnStartFn = LoadGrindstoneCoreFunction(coreDllWide, "CallOnStart", reinterpret_cast<void**>(&csharpGlobals.CallOnStart));
@@ -260,6 +263,7 @@ static bool LoadGrindstoneCoreFunctions() {
 		hasLoadedUnloadAppDomainFn &&
 		hasLoadedLoadAssemblyFn &&
 		hasLoadedCreateObjFn &&
+		hasLoadedCloneObjFn &&
 		hasLoadedComponentObjFn &&
 		hasLoadedDestroyObjFn &&
 		hasLoadedOnAttachFn &&
@@ -349,35 +353,8 @@ bool CSharpManager::LoadAssembly(const char* basePath, AssemblyData& outAssembly
 		GPRINT_ERROR(LogSource::Scripting, "Attempting to load invalid assembly: {}", basePath);
 		return false;
 	}
-
-	if (EngineCore::GetInstance().isEditor) {
-		std::filesystem::path path = basePath;
-		std::filesystem::path replacePath = path;
-		replacePath.replace_extension(std::string(".tmp") + path.extension().string());
-		std::filesystem::copy_file(
-			path,
-			replacePath,
-			std::filesystem::copy_options::overwrite_existing
-		);
-
-		std::filesystem::path pdbPath = basePath;
-		pdbPath.replace_extension(".pdb");
-		if (std::filesystem::exists(pdbPath)) {
-			std::filesystem::path replacePathPath = path;
-			replacePathPath.replace_extension(".tmp.pdb");
-			std::filesystem::copy_file(
-				pdbPath,
-				replacePathPath,
-				std::filesystem::copy_options::overwrite_existing
-			);
-		}
-
-		std::string tmpString = replacePath.string();
-		outAssemblyData.assemblyHash = csharpGlobals.LoadAssembly((void*)tmpString.c_str());
-	}
-	else {
-		outAssemblyData.assemblyHash = csharpGlobals.LoadAssembly((void*)basePath);
-	}
+	
+	outAssemblyData.assemblyHash = csharpGlobals.LoadAssembly((void*)basePath);
 
 	return true;
 }
@@ -451,6 +428,12 @@ void CSharpManager::DestroyComponent(Grindstone::WorldContextSet& cxtSet, entt::
 	}
 }
 
+void CSharpManager::CloneComponent(const ScriptComponent& srcComponent, ScriptComponent& dstComponent, Grindstone::WorldContextSet& cxtSet, entt::entity entity) {
+	if (srcComponent.csharpObject != nullptr) {
+		dstComponent.csharpObject = csharpGlobals.CloneObject(srcComponent.csharpObject, (uint32_t)entity, &cxtSet);
+	}
+}
+
 void CSharpManager::Update(entt::registry& registry) {
 	auto view = registry.view<Grindstone::Scripting::CSharp::ScriptComponent>();
 	view.each(
@@ -493,12 +476,12 @@ std::pair<Grindstone::Buffer, std::vector<FieldMetaData>> CSharpManager::GetFiel
 
 	std::vector<FieldMetaData> fields(res.fieldCount);
 	for (uint32_t i = 0; i < res.fieldCount; ++i) {
-		auto& dst = fields[i];
-		auto& src = fieldsManaged[i];
+		FieldMetaData& dst = fields[i];
+		const FieldMetaDataBlittable& src = fieldsManaged[i];
 
+		dst.name = src.name;
 		dst.displayName = src.displayName;
 		dst.fieldType = src.fieldType;
-		dst.name = src.name;
 		dst.valueArenaOffset = src.valueArenaOffset;
 		dst.valueArenaSize = src.valueArenaSize;
 		dst.setterCallback = src.setterCallback;

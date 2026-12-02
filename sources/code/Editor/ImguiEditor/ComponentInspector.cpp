@@ -133,7 +133,116 @@ static bool DrawFloat4(const char* name, float* vec4) {
 	return hasChanged;
 }
 
-static void RenderField(void* componentPtr, Grindstone::Scripting::CSharp::FieldMetaData& field, Grindstone::Buffer& valueBuffer) {
+static bool DrawEntityWidget(entt::entity& targetEntity, entt::registry& registry, const char* displayNamePtr) {
+	std::string name = "Unassigned";
+
+	if (targetEntity != entt::null) {
+		Grindstone::TagComponent& tagComponent = registry.get<Grindstone::TagComponent>(targetEntity);
+		if (!tagComponent.tag.empty()) {
+			name = tagComponent.tag;
+		}
+	}
+
+	std::string buttonText = (name + "##" + displayNamePtr);
+	ImVec2 buttonSize = { ImGui::GetContentRegionAvail().x, 24 };
+	ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.0f, 0.5f));
+	if (ImGui::Button(buttonText.c_str(), buttonSize)) {
+	}
+
+	if (ImGui::BeginDragDropTarget()) {
+		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("Entity")) {
+			ECS::Entity newTargetEntity = *static_cast<ECS::Entity*>(payload->Data);
+			entt::entity newTargetEntityHandle = newTargetEntity.GetHandle();
+			if (registry.valid(newTargetEntityHandle)) {
+				targetEntity = newTargetEntityHandle;
+
+				ImGui::EndDragDropTarget();
+				ImGui::PopStyleVar();
+				return true;
+			}
+		}
+
+		ImGui::EndDragDropTarget();
+	}
+	ImGui::PopStyleVar();
+
+	return false;
+}
+
+static bool DrawAssetReference(GenericAssetReference* assetReference, Grindstone::AssetType assetType, const char* displayNamePtr, std::function<void(Grindstone::Uuid)> callback) {
+	Editor::Manager& editorManager = Editor::Manager::GetInstance();
+	Grindstone::Editor::ImguiEditor::ImguiEditor* imguiEditor = &editorManager.GetImguiEditor();
+	Grindstone::Editor::AssetRegistry& assetRegistry = editorManager.GetAssetRegistry();
+	Grindstone::Assets::AssetManager* assetManager = EngineCore::GetInstance().assetManager;
+
+	Uuid uuid = assetReference->uuid;
+	bool hasValue = uuid.IsValid();
+	std::string name = "Unassigned";
+	Editor::AssetRegistry::Entry entry;
+	if (hasValue && assetRegistry.TryGetAssetData(uuid, entry)) {
+		name = entry.displayName;
+	}
+
+	std::string buttonText = (name + "##" + displayNamePtr);
+	ImVec2 buttonSize = { ImGui::GetContentRegionAvail().x, 24 };
+	ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.0f, 0.5f));
+	if (ImGui::Button(buttonText.c_str(), buttonSize)) {
+		std::function<void(Uuid, std::string)> innerCallback =
+			[assetManager, assetReference, assetType, hasValue, callback](
+			Uuid newUuid, std::string path
+		) {
+			// Handle old value
+			if (hasValue) {
+				assetManager->DecrementAssetCount(assetType, assetReference->uuid);
+			}
+
+			// Handle new value
+			assetReference->uuid = newUuid;
+			assetManager->IncrementAssetCount(assetType, newUuid);
+
+			callback(newUuid);
+
+			return true;
+		};
+
+		imguiEditor->PromptAssetPicker(assetType, innerCallback);
+	}
+
+	if (ImGui::BeginDragDropTarget()) {
+		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(GetAssetTypeToString(assetType))) {
+			Uuid newUuid = *static_cast<Uuid*>(payload->Data);
+			Editor::AssetRegistry::Entry entry;
+			if (assetRegistry.TryGetAssetData(newUuid, entry)) {
+				// Handle old value
+				if (hasValue) {
+					assetManager->DecrementAssetCount(assetType, uuid);
+				}
+
+				// Handle new value
+				assetReference->uuid = newUuid;
+				assetManager->IncrementAssetCount(assetType, newUuid);
+
+				callback(newUuid);
+
+				ImGui::EndDragDropTarget();
+				ImGui::PopStyleVar();
+				return true;
+			}
+		}
+
+		ImGui::EndDragDropTarget();
+	}
+	ImGui::PopStyleVar();
+
+	return false;
+}
+
+static void RenderField(
+	void* componentPtr,
+	Grindstone::Scripting::CSharp::FieldMetaData& field,
+	ECS::Entity entity,
+	Grindstone::Buffer& valueBuffer
+) {
 	using FieldT = Grindstone::Scripting::CSharp::InspectorFieldType;
 	std::string prefixedName = "#" + field.name;
 	const char* namePtr = prefixedName.c_str();
@@ -141,11 +250,25 @@ static void RenderField(void* componentPtr, Grindstone::Scripting::CSharp::Field
 	auto setterCallback = field.setterCallback;
 
 	switch (field.fieldType) {
+	case FieldT::AssetReference: {
+		GenericAssetReference* assetReference = (GenericAssetReference*)offset;
+		AssetType assetType = AssetType::Undefined;
+		DrawAssetReference(assetReference, assetType, namePtr, [setterCallback, componentPtr](Uuid uuid) { setterCallback(componentPtr, &uuid); });
+		break;
+	}
+	case FieldT::Entity: {
+		entt::entity& targetEntity = *(entt::entity*)offset;
+		entt::registry& registry = entity.GetSceneEntityRegistry();
+		if (DrawEntityWidget(targetEntity, registry, namePtr) && setterCallback != nullptr) {
+			setterCallback(componentPtr, &targetEntity);
+		}
+		break;
+	}
 	case FieldT::Bool: {
-		ImGui::Checkbox(
-			namePtr,
-			(bool*)offset
-		);
+		bool* outBool = (bool*)offset;
+		if (ImGui::Checkbox(namePtr, outBool) && setterCallback != nullptr) {
+			setterCallback(componentPtr, outBool);
+		}
 		break;
 	}
 	case FieldT::Int: {
@@ -289,29 +412,6 @@ void ComponentInspector::RenderCSharpScript(
 		return;
 	}
 
-	/*
-	if (component->monoClass == nullptr) {
-		bool shouldRemove = false;
-		bool isOpened = ImGui::TreeNodeEx("Unassigned CSharp Component", ImGuiTreeNodeFlags_FramePadding);
-		if (ImGui::BeginPopupContextItem("Unassigned CSharp Component")) {
-			if (ImGui::MenuItem("Remove Component")) {
-				shouldRemove = true;
-			}
-			ImGui::EndPopup();
-		}
-
-		if (isOpened) {
-			ImGui::TreePop();
-		}
-
-		if (shouldRemove) {
-			entity.RemoveComponent("CSharpScript");
-		}
-
-		return;
-	}
-	*/
-
 	{
 		bool shouldRemove = false;
 		const std::string componentName = "(C#) " + component->scriptClassName;
@@ -335,7 +435,7 @@ void ComponentInspector::RenderCSharpScript(
 					ImGui::TableNextColumn();
 					ImGui::Text(field.displayName.c_str());
 					ImGui::TableNextColumn();
-					RenderField(component->csharpObject, field, valueBuffer);
+					RenderField(component->csharpObject, field, entity, valueBuffer);
 				}
 
 				ImGui::EndTable();
@@ -398,91 +498,16 @@ void ComponentInspector::RenderComponentMember(std::string_view displayName, Ref
 		);
 		break;
 	case Reflection::TypeDescriptor::ReflectionTypeData::AssetReference: {
-		auto assetManager = Editor::Manager::GetEngineCore().assetManager;
-
 		auto assetReferenceType = static_cast<Reflection::TypeDescriptor_AssetReference*>(itemType);
 		GenericAssetReference* assetReference = (GenericAssetReference*)offset;
-
 		AssetType assetType = assetReferenceType->assetType;
-		Uuid uuid = assetReference->uuid;
-		bool hasValue = uuid.IsValid();
-		std::string name = "Unassigned";
-		AssetRegistry::Entry entry;
-		if (hasValue && Editor::Manager::GetInstance().GetAssetRegistry().TryGetAssetData(uuid, entry)) {
-			name = entry.displayName;
-		}
-
-		std::string buttonText = (name + "##" + displayNamePtr);
-		ImVec2 buttonSize = { ImGui::GetContentRegionAvail().x, 24 };
-		ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.0f, 0.5f));
-		if (ImGui::Button(buttonText.c_str(), buttonSize)) {
-			std::function<void(Uuid, std::string)> callback = [assetManager, assetReference, assetType, hasValue](Uuid newUuid, std::string path) {
-				// Handle old value
-				if (hasValue) {
-					assetManager->DecrementAssetCount(assetType, assetReference->uuid);
-				}
-
-				// Handle new value
-				assetReference->uuid = newUuid;
-				assetManager->IncrementAssetCount(assetType, newUuid);
-				};
-
-			imguiEditor->PromptAssetPicker(assetType, callback);
-		}
-
-		if (ImGui::BeginDragDropTarget()) {
-			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(GetAssetTypeToString(assetReferenceType->assetType))) {
-				Uuid newUuid = *static_cast<Uuid*>(payload->Data);
-				AssetRegistry::Entry entry;
-				if (Editor::Manager::GetInstance().GetAssetRegistry().TryGetAssetData(newUuid, entry)) {
-					// Handle old value
-					if (hasValue) {
-						assetManager->DecrementAssetCount(assetType, uuid);
-					}
-
-					// Handle new value
-					assetReference->uuid = newUuid;
-					assetManager->IncrementAssetCount(assetType, newUuid);
-				}
-			}
-
-			ImGui::EndDragDropTarget();
-		}
-		ImGui::PopStyleVar();
+		DrawAssetReference(assetReference, assetType, displayName.data(), [](Uuid uuid){});
 		break;
 	}
 	case Reflection::TypeDescriptor::ReflectionTypeData::Entity: {
 		entt::entity& targetEntity = *(entt::entity*)offset;
-
-		std::string name = "Unassigned";
-
 		entt::registry& registry = entity.GetSceneEntityRegistry();
-
-		if (targetEntity != entt::null) {
-			Grindstone::TagComponent& tagComponent = registry.get<Grindstone::TagComponent>(targetEntity);
-			if (!tagComponent.tag.empty()) {
-				name = tagComponent.tag;
-			}
-		}
-
-		std::string buttonText = (name + "##" + displayNamePtr);
-		ImVec2 buttonSize = { ImGui::GetContentRegionAvail().x, 24 };
-		ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.0f, 0.5f));
-		if (ImGui::Button(buttonText.c_str(), buttonSize)) {
-		}
-
-		if (ImGui::BeginDragDropTarget()) {
-			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("Entity")) {
-				ECS::Entity newTargetEntity = *static_cast<ECS::Entity*>(payload->Data);
-				entt::entity newTargetEntityHandle = newTargetEntity.GetHandle();
-				if (newTargetEntity.GetSceneEntityRegistry().valid(newTargetEntityHandle)) {
-					targetEntity = newTargetEntityHandle;
-				}
-			}
-
-			ImGui::EndDragDropTarget();
-		}
-		ImGui::PopStyleVar();
+		DrawEntityWidget(targetEntity, registry, displayNamePtr);
 		break;
 	}
 	case Reflection::TypeDescriptor::ReflectionTypeData::String:

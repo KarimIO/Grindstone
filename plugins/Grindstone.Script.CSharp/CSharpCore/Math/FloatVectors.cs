@@ -222,12 +222,27 @@ namespace Grindstone.Math
 			return this/magnitude;
 		}
 
+		public readonly Float3 ClampMagnitude(float newMagnitude) {
+			return Normalize() * newMagnitude;
+		}
+
+		public static Float3 ClampMagnitude(Float3 vec, float newMagnitude) {
+			return vec.Normalize() * newMagnitude;
+		}
+
 		public readonly float Dot(Float3 other)
 		{
 			return
 				x * other.x +
 				y * other.y +
 				z * other.z;
+		}
+
+		public static float Dot(Float3 first, Float3 second) {
+			return
+				first.x * second.x +
+				first.y * second.y +
+				first.z * second.z;
 		}
 
 		public readonly Float3 Cross(Float3 other)
@@ -337,6 +352,32 @@ namespace Grindstone.Math
 				a.y / b,
 				a.z / b,
 				a.w / b
+			);
+		}
+
+		public static Float4 operator *(Float4 a, double b)
+		{
+			float floatB = (float)b;
+			return new Float4(
+				a.x * floatB,
+				a.y * floatB,
+				a.z * floatB,
+				a.w * floatB);
+		}
+
+		public static Float4 operator /(Float4 a, double b)
+		{
+			if (b == 0)
+			{
+				throw new System.DivideByZeroException();
+			}
+
+			float floatB = (float)b;
+			return new Float4(
+				a.x / floatB,
+				a.y / floatB,
+				a.z / floatB,
+				a.w / floatB
 			);
 		}
 

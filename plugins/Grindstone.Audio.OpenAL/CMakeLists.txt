@@ -5,8 +5,8 @@ set(AUDIO_OPENAL_LIB ${AUDIO_OPENAL_BASE}/lib)
 set(SRC ${AUDIO_OPENAL_BASE}/source)
 set(INC ${AUDIO_OPENAL_BASE}/include)
 
-set(AUDIO_OPENAL_SOURCES ${SRC}/Core.cpp ${SRC}/Source.cpp ${SRC}/AudioClipImporter.cpp ${SRC}/EntryPoint.cpp ${COMMON_DIR}/ResourcePipeline/Uuid.cpp)
-set(AUDIO_OPENAL_HEADERS ${INC}/Core.hpp ${INC}/Source.hpp ${INC}/AudioClipImporter.hpp ${INC}/AudioClip.hpp)
+set(AUDIO_OPENAL_SOURCES ${SRC}/Core.cpp ${SRC}/Source.cpp ${SRC}/OneShotManager.cpp ${SRC}/AudioClipImporter.cpp ${SRC}/EntryPoint.cpp ${COMMON_DIR}/ResourcePipeline/Uuid.cpp)
+set(AUDIO_OPENAL_HEADERS ${INC}/Core.hpp ${INC}/Source.hpp ${INC}/OneShotManager.hpp ${INC}/AudioClipImporter.hpp ${INC}/AudioClip.hpp)
 
 file(GLOB_RECURSE AUDIO_OPENAL_COMPONENTS_SOURCES "${SRC}/Components/*.cpp")
 file(GLOB_RECURSE AUDIO_OPENAL_COMPONENTS_HEADER "${INC}/Components/*.hpp")

@@ -24,6 +24,7 @@ namespace Grindstone {
 			Float, Float2, Float3, Float4,
 			Int, Bool, String,
 			Quaternion,
+			AssetReference,
 			Color
 		};
 
@@ -50,6 +51,7 @@ namespace Grindstone {
 			virtual bool LoadAssemblyIntoMap(const std::string& assemblyIdentifier);
 			virtual void SetupComponent(Grindstone::WorldContextSet& cxtSet, entt::entity entity, ScriptComponent& component);
 			virtual void DestroyComponent(Grindstone::WorldContextSet& cxtSet, entt::entity entity, ScriptComponent& component);
+			virtual void CloneComponent(const ScriptComponent& srcComponent, ScriptComponent& dstComponent, Grindstone::WorldContextSet& cxtSet, entt::entity entity);
 			void RegisterComponents();
 			void RegisterComponent(const Grindstone::String& csharpClass, ECS::ComponentFunctions& fns);
 			void QueueReload();

@@ -70,6 +70,36 @@ void SceneWriterJson::ProcessEntities() {
 	documentWriter.EndArray();
 }
 
+template<typename T>
+inline void SetupArray(SceneRapidjsonWriter& documentWriter, void* memberPtr, Reflection::TypeDescriptor* member) {
+	std::vector<T>& vector = *(std::vector<T>*)memberPtr;
+
+	documentWriter.StartArray();
+	for (size_t i = 0; i < vector.size(); ++i) {
+		if constexpr (std::is_same_v<T, bool>) {
+			bool value = vector[i];
+			documentWriter.Bool(value);
+		}
+		else {
+			void* dataPtr = reinterpret_cast<void*>(&vector.at(i));
+			WriteParameter(documentWriter, member, dataPtr);
+		}
+	}
+	documentWriter.EndArray();
+}
+
+static void WriteFixedArray(SceneRapidjsonWriter& documentWriter, void* memberPtr, Reflection::TypeDescriptor* member) {
+	Reflection::TypeDescriptor_StdVector* vectorTypeDescriptor = static_cast<Reflection::TypeDescriptor_StdVector*>(member);
+	Reflection::TypeDescriptor* itemType = vectorTypeDescriptor->itemType;
+	WriteArray(documentWriter, memberPtr, itemType);
+}
+
+static void WriteVectorArray(SceneRapidjsonWriter& documentWriter, void* memberPtr, Reflection::TypeDescriptor* member) {
+	Reflection::TypeDescriptor_FixedArray* vectorTypeDescriptor = static_cast<Reflection::TypeDescriptor_FixedArray*>(member);
+	Reflection::TypeDescriptor* itemType = vectorTypeDescriptor->itemType;
+	WriteArray(documentWriter, memberPtr, itemType);
+}
+
 void SceneWriterJson::ProcessEntity(entt::registry& registry, ECS::Entity entity) {
 	documentWriter.StartObject();
 
@@ -126,150 +156,123 @@ void SceneWriterJson::ProcessComponent(
 
 void WriteParameter(SceneRapidjsonWriter& documentWriter, Reflection::TypeDescriptor* member, void* dataPtr) {
 	switch (member->type) {
-		default:
-			documentWriter.Null();
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::AssetReference: {
-			GenericAssetReference& assetRefPtr = *static_cast<GenericAssetReference*>(dataPtr);
-			std::string uuidAsString = assetRefPtr.uuid.ToString();
-			documentWriter.String(uuidAsString.c_str());
-			break;
-		}
-		case Reflection::TypeDescriptor::ReflectionTypeData::Entity: {
-			entt::entity entity = *static_cast<entt::entity*>(dataPtr);
-			documentWriter.Uint(static_cast<unsigned int>(entity));
-			break;
-		}
-		case Reflection::TypeDescriptor::ReflectionTypeData::PhysicsLayer: {
-			Grindstone::Physics::Layer layer = *static_cast<Grindstone::Physics::Layer*>(dataPtr);
-			documentWriter.Uint(static_cast<unsigned int>(layer.AsUint8()));
-			break;
-		}
-		case Reflection::TypeDescriptor::ReflectionTypeData::PhysicsLayerMask: {
-			Grindstone::Physics::LayerMask mask = *static_cast<Grindstone::Physics::LayerMask*>(dataPtr);
-			documentWriter.Uint(static_cast<unsigned int>(mask.AsUint32()));
-			break;
-		}
-		case Reflection::TypeDescriptor::ReflectionTypeData::Quaternion:
-			WriteArrayFloat(documentWriter, static_cast<float*>(dataPtr), 4);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Bool:
-			documentWriter.Bool(*static_cast<bool*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::String: {
-			std::string& str = *(std::string*)dataPtr;
-			documentWriter.String(str.c_str());
-			break;
-		}
-		case Reflection::TypeDescriptor::ReflectionTypeData::Int8:
-			documentWriter.Int(*static_cast<int8_t*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Int16:
-			documentWriter.Int(*static_cast<int16_t*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Int32:
-			documentWriter.Int(*static_cast<int32_t*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Int64:
-			documentWriter.Int64(*static_cast<int64_t*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Int2:
-			WriteArrayInt(documentWriter, static_cast<int32_t*>(dataPtr), 2);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Int3:
-			WriteArrayInt(documentWriter, static_cast<int32_t*>(dataPtr), 3);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Int4:
-			WriteArrayInt(documentWriter, static_cast<int32_t*>(dataPtr), 4);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Uint8:
-			documentWriter.Uint(*static_cast<uint8_t*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Uint16:
-			documentWriter.Uint(*static_cast<uint16_t*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Uint32:
-			documentWriter.Uint(*static_cast<uint32_t*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Uint64:
-			documentWriter.Uint64(*static_cast<uint64_t*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Uint2:
-			WriteArrayUint(documentWriter, static_cast<uint32_t*>(dataPtr), 2);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Uint3:
-			WriteArrayUint(documentWriter, static_cast<uint32_t*>(dataPtr), 3);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Uint4:
-			WriteArrayUint(documentWriter, static_cast<uint32_t*>(dataPtr), 4);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Float:
-			documentWriter.Double(*static_cast<float*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Float2:
-			WriteArrayFloat(documentWriter, static_cast<float*>(dataPtr), 2);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Float3:
-			WriteArrayFloat(documentWriter, static_cast<float*>(dataPtr), 3);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Float4:
-			WriteArrayFloat(documentWriter, static_cast<float*>(dataPtr), 4);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Double:
-			documentWriter.Double(*static_cast<double*>(dataPtr));
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Double2:
-			WriteArrayDouble(documentWriter, static_cast<double*>(dataPtr), 2);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Double3:
-			WriteArrayDouble(documentWriter, static_cast<double*>(dataPtr), 3);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Double4:
-			WriteArrayDouble(documentWriter, static_cast<double*>(dataPtr), 4);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::Vector:
-			WriteArray(documentWriter, dataPtr, member);
-			break;
-		case Reflection::TypeDescriptor::ReflectionTypeData::FixedArray:
-			WriteArray(documentWriter, dataPtr, member);
-			break;
+	default:
+		documentWriter.Null();
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::AssetReference: {
+		GenericAssetReference& assetRefPtr = *static_cast<GenericAssetReference*>(dataPtr);
+		std::string uuidAsString = assetRefPtr.uuid.ToString();
+		documentWriter.String(uuidAsString.c_str());
+		break;
 	}
-}
-
-template<typename T>
-inline void SetupArray(SceneRapidjsonWriter& documentWriter, void* memberPtr, Reflection::TypeDescriptor* member) {
-	std::vector<T>& vector = *(std::vector<T>*)memberPtr;
-
-	documentWriter.StartArray();
-	for (size_t i = 0; i < vector.size(); ++i) {
-		if constexpr (std::is_same_v<T, bool>) {
-			bool value = vector[i];
-			documentWriter.Bool(value);
-		}
-		else {
-			void* dataPtr = reinterpret_cast<void*>(&vector.at(i));
-			WriteParameter(documentWriter, member, dataPtr);
-		}
+	case Reflection::TypeDescriptor::ReflectionTypeData::Entity: {
+		entt::entity entity = *static_cast<entt::entity*>(dataPtr);
+		documentWriter.Uint(static_cast<unsigned int>(entity));
+		break;
 	}
-	documentWriter.EndArray();
-}
-
-static void WriteFixedArray(SceneRapidjsonWriter& documentWriter, void* memberPtr, Reflection::TypeDescriptor* member) {
-	Reflection::TypeDescriptor_StdVector* vectorTypeDescriptor = static_cast<Reflection::TypeDescriptor_StdVector*>(member);
-	Reflection::TypeDescriptor* itemType = vectorTypeDescriptor->itemType;
-	WriteArray(documentWriter, memberPtr, itemType);
-}
-
-static void WriteVectorArray(SceneRapidjsonWriter& documentWriter, void* memberPtr, Reflection::TypeDescriptor* member) {
-	Reflection::TypeDescriptor_FixedArray* vectorTypeDescriptor = static_cast<Reflection::TypeDescriptor_FixedArray*>(member);
-	Reflection::TypeDescriptor* itemType = vectorTypeDescriptor->itemType;
-	WriteArray(documentWriter, memberPtr, itemType);
+	case Reflection::TypeDescriptor::ReflectionTypeData::PhysicsLayer: {
+		Grindstone::Physics::Layer layer = *static_cast<Grindstone::Physics::Layer*>(dataPtr);
+		documentWriter.Uint(static_cast<unsigned int>(layer.AsUint8()));
+		break;
+	}
+	case Reflection::TypeDescriptor::ReflectionTypeData::PhysicsLayerMask: {
+		Grindstone::Physics::LayerMask mask = *static_cast<Grindstone::Physics::LayerMask*>(dataPtr);
+		documentWriter.Uint(static_cast<unsigned int>(mask.AsUint32()));
+		break;
+	}
+	case Reflection::TypeDescriptor::ReflectionTypeData::Quaternion:
+		WriteArrayFloat(documentWriter, static_cast<float*>(dataPtr), 4);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Bool:
+		documentWriter.Bool(*static_cast<bool*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::String: {
+		std::string& str = *(std::string*)dataPtr;
+		documentWriter.String(str.c_str());
+		break;
+	}
+	case Reflection::TypeDescriptor::ReflectionTypeData::Int8:
+		documentWriter.Int(*static_cast<int8_t*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Int16:
+		documentWriter.Int(*static_cast<int16_t*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Int32:
+		documentWriter.Int(*static_cast<int32_t*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Int64:
+		documentWriter.Int64(*static_cast<int64_t*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Int2:
+		WriteArrayInt(documentWriter, static_cast<int32_t*>(dataPtr), 2);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Int3:
+		WriteArrayInt(documentWriter, static_cast<int32_t*>(dataPtr), 3);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Int4:
+		WriteArrayInt(documentWriter, static_cast<int32_t*>(dataPtr), 4);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Uint8:
+		documentWriter.Uint(*static_cast<uint8_t*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Uint16:
+		documentWriter.Uint(*static_cast<uint16_t*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Uint32:
+		documentWriter.Uint(*static_cast<uint32_t*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Uint64:
+		documentWriter.Uint64(*static_cast<uint64_t*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Uint2:
+		WriteArrayUint(documentWriter, static_cast<uint32_t*>(dataPtr), 2);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Uint3:
+		WriteArrayUint(documentWriter, static_cast<uint32_t*>(dataPtr), 3);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Uint4:
+		WriteArrayUint(documentWriter, static_cast<uint32_t*>(dataPtr), 4);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Float:
+		documentWriter.Double(*static_cast<float*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Float2:
+		WriteArrayFloat(documentWriter, static_cast<float*>(dataPtr), 2);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Float3:
+		WriteArrayFloat(documentWriter, static_cast<float*>(dataPtr), 3);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Float4:
+		WriteArrayFloat(documentWriter, static_cast<float*>(dataPtr), 4);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Double:
+		documentWriter.Double(*static_cast<double*>(dataPtr));
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Double2:
+		WriteArrayDouble(documentWriter, static_cast<double*>(dataPtr), 2);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Double3:
+		WriteArrayDouble(documentWriter, static_cast<double*>(dataPtr), 3);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Double4:
+		WriteArrayDouble(documentWriter, static_cast<double*>(dataPtr), 4);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::Vector:
+		WriteVectorArray(documentWriter, dataPtr, member);
+		break;
+	case Reflection::TypeDescriptor::ReflectionTypeData::FixedArray:
+		WriteFixedArray(documentWriter, dataPtr, member);
+		break;
+	}
 }
 
 using ReflectionTypeData = Reflection::TypeDescriptor_Struct::ReflectionTypeData;
 static void WriteArray(SceneRapidjsonWriter & documentWriter, void* memberPtr, Reflection::TypeDescriptor* itemType) {
 	switch (itemType->type) {
 	case ReflectionTypeData::Struct: break;
+	case ReflectionTypeData::Entity:
+		SetupArray<entt::entity>(documentWriter, memberPtr, itemType);
+		break;
 	case ReflectionTypeData::AssetReference:
 		SetupArray<GenericAssetReference>(documentWriter, memberPtr, itemType);
 		break;
