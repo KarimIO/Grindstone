@@ -9,6 +9,7 @@ namespace Grindstone {
 	public static class HostBridge {
 		private static HotReloadContext? assemblyContext = null;
 		private readonly static Dictionary<int, Assembly?> loadedAssemblies = new();
+		private static readonly Dictionary<Type, FieldInfo[]> serializableFieldCache = new();
 
 		private static Assembly? Resolving(AssemblyLoadContext context, AssemblyName name) {
 			if (name.Name == "Grindstone.Script.CSharpCore") {
@@ -152,6 +153,91 @@ namespace Grindstone {
 			}
 
 			return instancePtr;
+		}
+
+		private static FieldInfo[] GetSerializableFields(Type type) {
+			if (serializableFieldCache.TryGetValue(type, out var cached)) {
+				return cached;
+			}
+
+			var list = new List<FieldInfo>();
+			for (Type? t = type; t != null && t != typeof(SmartComponent) && t != typeof(object); t = t.BaseType) {
+				foreach (var f in t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)) {
+					if (f.IsInitOnly || f.Name.StartsWith("<")) continue;
+					
+					if (!f.IsPublic) continue;
+
+					list.Add(f);
+				}
+			}
+
+			FieldInfo[] arr = list.ToArray();
+			serializableFieldCache[type] = arr;
+			return arr;
+		}
+
+		[UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+		public static IntPtr CloneObject(IntPtr srcComponentPtr, uint entity, IntPtr worldContextSet) {
+			var handle = GCHandle.FromIntPtr(srcComponentPtr);
+			object? src = handle.Target;
+			if (src == null) {
+				Grindstone.Logger.PrintError("CloneObject: Couldn't find source object.");
+				return IntPtr.Zero;
+			}
+
+			try {
+				Type type = src.GetType();
+
+				object clone = Activator.CreateInstance(type, nonPublic: true)!;
+
+				foreach (var field in GetSerializableFields(type)) {
+					field.SetValue(clone, CopyValue(field.GetValue(src), field.FieldType));
+				}
+
+				if (clone is SmartComponent sc) {
+					FieldInfo? field = type.GetField("entity", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+					if (field == null) {
+						Grindstone.Logger.PrintError($"Trying to create a non-smart component of type '{type.FullName}' as a smart component. Cannot set entity ({entity})'.");
+					}
+					else {
+						Type targetEntityType = field.FieldType;
+
+						FieldInfo? worldContextSetField = targetEntityType.GetField("worldContext", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+						Type targetWorldContextSetType = worldContextSetField!.FieldType;
+
+						object targetWorldContextSetInstance = Activator.CreateInstance(targetWorldContextSetType, new object[] { worldContextSet })!;
+						object targetEntityInstance = Activator.CreateInstance(targetEntityType, new object[] { targetWorldContextSetInstance, entity })!;
+						
+						field.SetValue(clone, targetEntityInstance);
+					}
+				}
+
+				return GCHandle.ToIntPtr(GCHandle.Alloc(clone));
+			}
+			catch (Exception ex) {
+				Grindstone.Logger.PrintError($"CloneObject failed: {ex.Message}");
+				return IntPtr.Zero;
+			}
+		}
+
+		private static object? CopyValue(object? value, Type type) {
+			if (value == null) {
+				return null;
+			}
+			
+			if (type.IsValueType || type == typeof(string)) {
+				return value;
+			}
+
+			if (type.IsArray) {
+				return ((Array)value).Clone();
+			}
+
+			if (value is ICloneable c) {
+				return c.Clone();
+			}
+
+			return value;
 		}
 
 		[UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]

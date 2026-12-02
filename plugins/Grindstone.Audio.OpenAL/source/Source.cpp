@@ -1,8 +1,16 @@
 #include <Grindstone.Audio.OpenAL/include/Source.hpp>
 using namespace Grindstone::Audio;
 
-Source::Source() {
-	alGenSources(1, &source);
+Source::Source() {}
+
+Source::Source(Source&& other) noexcept : source(other.source) {
+	other.source = AL_INVALID;
+}
+
+Source& Source::operator=(Source&& other) noexcept {
+	source = other.source;
+	other.source = AL_INVALID;
+	return *this;
 }
 
 Source::Source(CreateInfo& createInfo) {
@@ -12,11 +20,16 @@ Source::Source(CreateInfo& createInfo) {
 	alSource3f(source, AL_POSITION, createInfo.position[0], createInfo.position[1], createInfo.position[2]);
 	alSource3f(source, AL_VELOCITY, createInfo.velocity[0], createInfo.velocity[1], createInfo.velocity[2]);
 	alSourcei(source, AL_LOOPING, createInfo.isLooping ? AL_TRUE : AL_FALSE);
-	alSourcei(source, AL_BUFFER, createInfo.audioClip->buffer);
+	if (createInfo.audioClip != nullptr) {
+		alSourcei(source, AL_BUFFER, createInfo.audioClip->buffer);
+	}
 }
 
 Source::~Source() {
-	alDeleteSources(1, &source);
+	if (source != AL_INVALID) {
+		alDeleteSources(1, &source);
+		source = AL_INVALID;
+	}
 }
 
 void Source::Play() {

@@ -3,10 +3,10 @@ using System.Runtime.InteropServices;
 namespace Grindstone {
 	[System.Serializable, StructLayout(LayoutKind.Sequential)]
 	public struct AssetReference<T> where T : unmanaged {
-		private Uuid uuid;
+		public System.Guid uuid;
 
         #region Properties
-		public readonly bool IsValid => uuid.IsValid;
+		public readonly bool IsValid => uuid == Guid.Empty;
         #endregion
 
         #region Public Methods
@@ -35,6 +35,10 @@ namespace Grindstone {
 
 		public readonly override int GetHashCode() {
 			return HashCode.Combine(uuid.GetHashCode());
+		}
+
+		public override string ToString() {
+			return $"AssetReference<{typeof(T).ToString()}>({uuid.ToString()})";
 		}
         #endregion
 	};

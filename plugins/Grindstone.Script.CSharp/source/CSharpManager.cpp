@@ -43,6 +43,7 @@ namespace Grindstone {
 	using CreateAppDomainFnPtr = void (*)(void*);
 	using LoadAssemblyFnPtr = AssemblyHash(*)(void*);
 	using CreateObjectFnPtr = void* (*)(AssemblyHash, void*);
+	using CloneObjectFnPtr = void* (*)(void*, uint32_t, void*);
 	using CreateComponentFnPtr = void* (*)(AssemblyHash, void*, uint32_t, void*);
 	using CallLifetimeFnPtr = void (*)(void*);
 	using DestroyObjectFnPtr = void (*)(void*);
@@ -63,6 +64,7 @@ namespace Grindstone {
 		VoidFnPtr UnloadAppDomain;
 		LoadAssemblyFnPtr LoadAssembly;
 		CreateObjectFnPtr CreateObject;
+		CloneObjectFnPtr CloneObject;
 		CreateComponentFnPtr CreateComponent;
 		DestroyObjectFnPtr DestroyObject;
 		CallLifetimeFnPtr CallOnAttach;
@@ -246,6 +248,7 @@ static bool LoadGrindstoneCoreFunctions() {
 	bool hasLoadedLoadAssemblyFn = LoadGrindstoneCoreFunction(coreDllWide, "LoadAssembly", reinterpret_cast<void**>(&csharpGlobals.LoadAssembly));
 	bool hasLoadedComponentObjFn = LoadGrindstoneCoreFunction(coreDllWide, "CreateComponent", reinterpret_cast<void**>(&csharpGlobals.CreateComponent));
 	bool hasLoadedCreateObjFn = LoadGrindstoneCoreFunction(coreDllWide, "CreateObject", reinterpret_cast<void**>(&csharpGlobals.CreateObject));
+	bool hasLoadedCloneObjFn = LoadGrindstoneCoreFunction(coreDllWide, "CloneObject", reinterpret_cast<void**>(&csharpGlobals.CloneObject));
 	bool hasLoadedDestroyObjFn = LoadGrindstoneCoreFunction(coreDllWide, "DestroyObject", reinterpret_cast<void**>(&csharpGlobals.DestroyObject));
 	bool hasLoadedOnAttachFn = LoadGrindstoneCoreFunction(coreDllWide, "CallOnAttach", reinterpret_cast<void**>(&csharpGlobals.CallOnAttach));
 	bool hasLoadedOnStartFn = LoadGrindstoneCoreFunction(coreDllWide, "CallOnStart", reinterpret_cast<void**>(&csharpGlobals.CallOnStart));
@@ -260,6 +263,7 @@ static bool LoadGrindstoneCoreFunctions() {
 		hasLoadedUnloadAppDomainFn &&
 		hasLoadedLoadAssemblyFn &&
 		hasLoadedCreateObjFn &&
+		hasLoadedCloneObjFn &&
 		hasLoadedComponentObjFn &&
 		hasLoadedDestroyObjFn &&
 		hasLoadedOnAttachFn &&
@@ -421,6 +425,12 @@ void CSharpManager::DestroyComponent(Grindstone::WorldContextSet& cxtSet, entt::
 	if (component.csharpObject != nullptr) {
 		csharpGlobals.DestroyObject(component.csharpObject);
 		component.csharpObject = nullptr;
+	}
+}
+
+void CSharpManager::CloneComponent(const ScriptComponent& srcComponent, ScriptComponent& dstComponent, Grindstone::WorldContextSet& cxtSet, entt::entity entity) {
+	if (srcComponent.csharpObject != nullptr) {
+		dstComponent.csharpObject = csharpGlobals.CloneObject(srcComponent.csharpObject, (uint32_t)entity, &cxtSet);
 	}
 }
 

@@ -88,3 +88,7 @@ bool Core::GetAvailableDevices(std::vector<std::string>& devicesVec, ALCdevice* 
 
 	return true;
 }
+
+Grindstone::Audio::OneShotManager& Grindstone::Audio::Core::GetOneShotManager() {
+	return oneShotManager;
+}

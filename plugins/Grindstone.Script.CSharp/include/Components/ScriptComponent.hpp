@@ -13,6 +13,7 @@ namespace Grindstone::Scripting::CSharp {
 
 		static void Construct(Grindstone::WorldContextSet& cxtSet, entt::entity);
 		static void Destroy(Grindstone::WorldContextSet& cxtSet, entt::entity);
+		ScriptComponent Clone(Grindstone::WorldContextSet& cxt, entt::entity newEntityId) const;
 
 		REFLECT("CSharpScript")
 	};

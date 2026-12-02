@@ -19,6 +19,9 @@ void Grindstone::Scripting::CSharp::ScriptComponent::Construct(
 ) {
 	CSharpManager& csManager = CSharpManager::GetInstance();
 	ScriptComponent& component = cxtSet.GetEntityRegistry().get<ScriptComponent>(entity);
+	if (component.csharpObject != nullptr) {
+		return;
+	}
 	csManager.SetupComponent(cxtSet, entity, component);
 }
 
@@ -26,4 +29,17 @@ void Grindstone::Scripting::CSharp::ScriptComponent::Destroy(Grindstone::WorldCo
 	CSharpManager& csManager = CSharpManager::GetInstance();
 	ScriptComponent& component = cxtSet.GetEntityRegistry().get<ScriptComponent>(entity);
 	csManager.DestroyComponent(cxtSet, entity, component);
+}
+
+ScriptComponent ScriptComponent::Clone(Grindstone::WorldContextSet& cxt, entt::entity newEntityId) const {
+	ScriptComponent newScriptComp;
+
+	newScriptComp.assembly = assembly;
+	newScriptComp.scriptClassName = scriptClassName;
+	newScriptComp.scriptNamespace = scriptNamespace;
+
+	CSharpManager& csManager = CSharpManager::GetInstance();
+	csManager.CloneComponent(*this, newScriptComp, cxt, newEntityId);
+
+	return newScriptComp;
 }
