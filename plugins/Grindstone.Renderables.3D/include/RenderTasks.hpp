@@ -1,11 +1,12 @@
 #pragma once
 
 #include <Common/HashedString.hpp>
+#include <Common/Profiling.hpp>
 #include <Common/Rendering/AssetRendererFilter.hpp>
 #include <Common/Rendering/GeometryRenderingStats.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/Mesh3dAsset.hpp>
-#include <Grindstone.Renderables.3D/include/FrustumCulling.hpp>
 #include <Grindstone.Renderables.3D/include/Components/MeshRendererComponent.hpp>
+#include <Grindstone.Renderables.3D/include/FrustumCulling.hpp>
 
 namespace Grindstone::Renderer {
 	struct RenderableBufferPair {
@@ -30,6 +31,7 @@ namespace Grindstone::Renderer {
 			const MeshRendererComponent&
 		)> submeshCallback
 	) {
+		GRIND_PROFILE_SCOPE("GenerateTaskList");
 		std::vector<RenderTask> renderTasks;
 		renderTasks.reserve(1000);
 
@@ -138,6 +140,7 @@ namespace Grindstone::Renderer {
 		GraphicsAPI::CommandBuffer* commandBuffer,
 		const std::vector<RenderTask>& renderTasks
 	) {
+		GRIND_PROFILE_SCOPE("RenderAllTasks");
 		const GraphicsAPI::PipelineLayout* pipelineLayout = nullptr;
 		const GraphicsAPI::GraphicsPipeline* graphicsPipeline = nullptr;
 		const GraphicsAPI::DescriptorSet* materialDescriptorSet = nullptr;

@@ -6,6 +6,7 @@
 #include <Common/Input/InputInterface.hpp>
 #include <Common/Window/WindowManager.hpp>
 #include <Common/Logger.hpp>
+#include <Common/Profiling.hpp>
 #include <EngineCore/Events/Dispatcher.hpp>
 #include <EngineCore/CoreComponents/Camera/CameraComponent.hpp>
 #include <EngineCore/CoreComponents/Transform/TransformComponent.hpp>
@@ -214,6 +215,7 @@ bool ViewportPanel::HandleSelection() {
 }
 
 void ViewportPanel::RenderCamera(GraphicsAPI::CommandBuffer* commandBuffer) {
+	GRIND_PROFILE_FUNC();
 	if (!isShowingPanel || width < 4 || height < 4) {
 		hasRenderedThisFrame = false;
 		return;

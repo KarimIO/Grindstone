@@ -159,7 +159,6 @@ namespace Grindstone {
 		Assets::AssetManager* assetManager = nullptr;
 		AssetRendererManager* assetRendererManager = nullptr;
 		WorldContextManager* worldContextManager = nullptr;
-		Profiler::Manager* profiler = nullptr;
 		bool isEditor = false;
 	private:
 		Grindstone::DeferredDeletionQueue deferredDeletionQueue;

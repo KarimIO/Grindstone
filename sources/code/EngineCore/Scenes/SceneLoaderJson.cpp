@@ -4,7 +4,7 @@
 
 #include <Common/PhysicsLayer.hpp>
 #include "Common/Math.hpp"
-#include "EngineCore/Profiling.hpp"
+#include "Common/Profiling.hpp"
 #include "EngineCore/EngineCore.hpp"
 #include <Common/Logger.hpp>
 #include "EngineCore/ECS/ComponentRegistrar.hpp"

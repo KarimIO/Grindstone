@@ -6,6 +6,7 @@
 
 #include <entt/entt.hpp>
 
+#include <Common/ResourcePipeline/Uuid.hpp>
 #include <Editor/FileManager.hpp>
 
 namespace Grindstone {

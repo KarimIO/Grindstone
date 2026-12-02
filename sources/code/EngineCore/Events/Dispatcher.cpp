@@ -1,6 +1,9 @@
 #include <functional>
-#include "Common/Event/EventType.hpp"
-#include "Common/Event/BaseEvent.hpp"
+
+#include <Common/Event/BaseEvent.hpp>
+#include <Common/Event/EventType.hpp>
+#include <EngineCore/Profiling.hpp>
+
 #include "Dispatcher.hpp"
 
 using namespace Grindstone::Events;
@@ -20,6 +23,7 @@ void Dispatcher::Dispatch(BaseEvent* event) {
 }
 
 void Dispatcher::HandleEvents() {
+	GRIND_PROFILE_FUNC();
 	for (int i = static_cast<int>(eventsToHandle.size() - 1); i >= 0; --i) {
 		EventListenerList& eventListenerList = eventListeners[eventsToHandle[i]->GetEventType()];
 		for (auto& eventCallback : eventListenerList) {

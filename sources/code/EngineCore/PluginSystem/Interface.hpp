@@ -75,6 +75,7 @@ namespace Grindstone {
 			virtual void UnregisterAssetRenderer(BaseAssetRenderer* assetRenderer);
 			virtual void RegisterAssetType(AssetType assetType, const char* typeName, AssetImporter* assetImporter);
 			virtual void UnregisterAssetType(AssetType assetType);
+			virtual Grindstone::Profiler::Manager* GetProfiler() const;
 			virtual Grindstone::HashedString::HashMap* GetHashedStringMap() const;
 			virtual Grindstone::Logger::LoggerState* GetLoggerState() const;
 			virtual Grindstone::Memory::AllocatorCore::AllocatorState* GetAllocatorState() const;

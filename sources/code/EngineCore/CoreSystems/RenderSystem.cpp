@@ -6,11 +6,11 @@
 
 #include <Common/Graphics/Buffer.hpp>
 #include <Common/Graphics/Core.hpp>
+#include <Common/Profiling.hpp>
 #include <Common/Window/WindowManager.hpp>
 #include <EngineCore/CoreComponents/Camera/CameraComponent.hpp>
 #include <EngineCore/CoreComponents/Transform/TransformComponent.hpp>
 #include <EngineCore/EngineCore.hpp>
-#include <EngineCore/Profiling.hpp>
 #include <EngineCore/Rendering/RenderingPipeline.hpp>
 
 #include "RenderSystem.hpp"

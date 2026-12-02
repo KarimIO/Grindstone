@@ -29,13 +29,14 @@
 #include <Common/Logger.hpp>
 #include <EngineCore/Rendering/RenderingPipeline.hpp>
 
+#include <Common/Profiling.hpp>
 #include <Editor/RendererFeatures/Gizmos.hpp>
 #include <Editor/RendererFeatures/Grid.hpp>
 #include <Editor/RendererFeatures/MousePick.hpp>
 #include <Editor/RendererFeatures/SelectionOutline.hpp>
-#include "EditorCamera.hpp"
 #include "AssetRegistry.hpp"
 #include "AssetTemplateRegistry.hpp"
+#include "EditorCamera.hpp"
 #include "EditorManager.hpp"
 #include "FileAssetLoader.hpp"
 #include "FileManager.hpp"
@@ -178,6 +179,7 @@ bool Manager::SetupImguiEditor() {
 
 void Manager::Run() {
 	while (!shouldClose) {
+		GRIND_PROFILE_BEGIN_SESSION("Grindstone Running", projectPath / "log/grind-profile-run.json");
 		switch (playMode) {
 		case PlayMode::Editor:
 			engineCore->RunEditorLoopIteration();
@@ -199,6 +201,7 @@ void Manager::Run() {
 
 		auto editorPluginManager = static_cast<Grindstone::Plugins::EditorPluginManager*>(engineCore->GetPluginManager());
 		editorPluginManager->ProcessQueuedPluginInstallsAndUninstalls();
+		GRIND_PROFILE_END_SESSION();
 	}
 }
 
@@ -318,6 +321,7 @@ bool Manager::LoadEngine() {
 	Plugins::Interface* pluginInterface = engineCore->GetPluginInterface();
 	Grindstone::Memory::AllocatorCore::SetAllocatorState(pluginInterface->GetAllocatorState());
 	pluginInterface->SetEditorInterface(Grindstone::Memory::AllocatorCore::Allocate<Grindstone::Plugins::EditorPluginInterface>());
+	Grindstone::Profiler::Manager::Set(pluginInterface->GetProfiler());
 	Grindstone::HashedString::SetHashMap(pluginInterface->GetHashedStringMap());
 	Grindstone::Logger::SetLoggerState(pluginInterface->GetLoggerState());
 	Grindstone::CvarSystem::SetInstance(pluginInterface->GetCvarSystem());

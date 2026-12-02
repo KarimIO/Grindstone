@@ -2,7 +2,7 @@
 
 #include <chrono>
 
-#include <EngineCore/Profiling.hpp>
+#include <Common/Profiling.hpp>
 
 namespace Grindstone::Editor::ImguiEditor {
 	class TracingPanel {

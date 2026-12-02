@@ -1,8 +1,8 @@
 #include <stdexcept>
 #include <iostream>
 
-#include <EngineCore/Profiling.hpp>
 #include <Common/Logger.hpp>
+#include <Common/Profiling.hpp>
 #include <EngineCore/EngineCore.hpp>
 #include <EngineCore/ECS/SystemRegistrar.hpp>
 #include <EngineCore/ECS/ComponentRegistrar.hpp>

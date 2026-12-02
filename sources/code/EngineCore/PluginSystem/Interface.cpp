@@ -1,14 +1,16 @@
 #include "Interface.hpp"
+#include "Interface.hpp"
 
 #include <Common/Console/Cvars.hpp>
-#include <Common/Window/Window.hpp>
+#include <Common/Logger.hpp>
 #include <Common/Rendering/RendererFeature.hpp>
-#include <EngineCore/Rendering/RenderingPipeline.hpp>
+#include <Common/Window/Window.hpp>
+#include <Common/Profiling.hpp>
 #include <EngineCore/AssetRenderer/AssetRendererManager.hpp>
 #include <EngineCore/ECS/SystemRegistrar.hpp>
-#include <Common/Logger.hpp>
-#include <EngineCore/Utils/MemoryAllocator.hpp>
 #include <EngineCore/EngineCore.hpp>
+#include <EngineCore/Rendering/RenderingPipeline.hpp>
+#include <EngineCore/Utils/MemoryAllocator.hpp>
 #include <EngineCore/WorldContext/WorldContextManager.hpp>
 
 // TODO: Define this type.
@@ -76,6 +78,10 @@ void Plugins::Interface::RegisterWindowManager(WindowManager* windowManager) {
 
 void Plugins::Interface::RegisterDisplayManager(DisplayManager* displayManager) {
 	GetEngineCore()->displayManager = displayManager;
+}
+
+Grindstone::Profiler::Manager* Grindstone::Plugins::Interface::GetProfiler() const {
+	return &Grindstone::Profiler::Manager::Get();
 }
 
 Grindstone::HashedString::HashMap* Grindstone::Plugins::Interface::GetHashedStringMap() const {

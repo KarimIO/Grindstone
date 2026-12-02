@@ -1,5 +1,5 @@
-#include <EngineCore/Profiling.hpp>
 #include <Common/Logger.hpp>
+#include <Common/Profiling.hpp>
 
 #include "SystemRegistrar.hpp"
 

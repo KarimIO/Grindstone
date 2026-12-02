@@ -28,6 +28,8 @@ file(
 	${COMMON_DIR}/Logger.hpp
 	${COMMON_DIR}/DeferredDeletionQueue.cpp
 	${COMMON_DIR}/DeferredDeletionQueue.hpp
+	${COMMON_DIR}/Profiling.cpp
+	${COMMON_DIR}/Profiling.hpp
 )
 
 file(GLOB_RECURSE SOURCE_ASSETS "${COMMON_DIR}/Assets/*.cpp")

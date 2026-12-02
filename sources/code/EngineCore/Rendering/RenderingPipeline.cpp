@@ -1,5 +1,5 @@
 #include <Common/Graphics/WindowGraphicsBinding.hpp>
-#include <EngineCore/EngineCore.hpp>
+#include <Common/Profiling.hpp>
 
 #include "RenderingPipeline.hpp"
 
@@ -25,8 +25,10 @@ void RenderingPipeline::Render(
 	Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 	Grindstone::Renderer::RenderFrameContext& renderFrameContext
 ) {
+	GRIND_PROFILE_FUNC();
 	renderStats.clear();
 	for (Grindstone::Rendering::RendererFeature* feature : features) {
+		GRIND_PROFILE_SCOPE(feature->GetFeatureName().c_str());
 		feature->Bind(renderGraphBuilder, renderFrameContext);
 	}
 }
