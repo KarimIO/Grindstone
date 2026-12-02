@@ -177,7 +177,7 @@ namespace Grindstone {
 		}
 
 		[UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-		public static IntPtr CloneObject(IntPtr srcComponentPtr, uint entity, IntPtr worldContextSet) {
+		public static IntPtr CloneObject(IntPtr srcComponentPtr, uint entity, IntPtr worldContextSetPtr) {
 			var handle = GCHandle.FromIntPtr(srcComponentPtr);
 			object? src = handle.Target;
 			if (src == null) {
@@ -190,8 +190,9 @@ namespace Grindstone {
 
 				object clone = Activator.CreateInstance(type, nonPublic: true)!;
 
+				WorldContext wc = new(worldContextSetPtr);
 				foreach (var field in GetSerializableFields(type)) {
-					field.SetValue(clone, CopyValue(field.GetValue(src), field.FieldType));
+					field.SetValue(clone, CopyValue(field.GetValue(src), field.FieldType, wc));
 				}
 
 				if (clone is SmartComponent sc) {
@@ -205,7 +206,7 @@ namespace Grindstone {
 						FieldInfo? worldContextSetField = targetEntityType.GetField("worldContext", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 						Type targetWorldContextSetType = worldContextSetField!.FieldType;
 
-						object targetWorldContextSetInstance = Activator.CreateInstance(targetWorldContextSetType, new object[] { worldContextSet })!;
+						object targetWorldContextSetInstance = Activator.CreateInstance(targetWorldContextSetType, new object[] { worldContextSetPtr })!;
 						object targetEntityInstance = Activator.CreateInstance(targetEntityType, new object[] { targetWorldContextSetInstance, entity })!;
 						
 						field.SetValue(clone, targetEntityInstance);
@@ -220,9 +221,14 @@ namespace Grindstone {
 			}
 		}
 
-		private static object? CopyValue(object? value, Type type) {
+		private static object? CopyValue(object? value, Type type, WorldContext worldContextSet) {
 			if (value == null) {
 				return null;
+			}
+			
+			if (type == typeof(Entity)) {
+				Entity entityCopy = new(worldContextSet, ((Entity)value).Handle);
+				return entityCopy;
 			}
 			
 			if (type.IsValueType || type == typeof(string)) {
@@ -517,8 +523,6 @@ namespace Grindstone {
 					CopyStringToBuffer(s, dest, (int)size);
 					break;
 				}
-				// Entity, Component: write an IntPtr-sized GCHandle if needed
-				// or your own stable numeric ID
 			}
 		}
 
