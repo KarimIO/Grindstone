@@ -119,12 +119,12 @@ void Plugins::Interface::EnumerateDisplays(Display* displays) {
 	}
 }
 
-void Plugins::Interface::RegisterSystem(const char* name, ECS::SystemFactory factory) {
-	systemRegistrar->RegisterSystem(name, factory);
+void Plugins::Interface::RegisterSystem(const char* name, ECS::SystemFactory factory, int32_t priority) {
+	systemRegistrar->RegisterSystem(name, factory, priority);
 }
 
-void Plugins::Interface::RegisterEditorSystem(const char* name, ECS::SystemFactory factory) {
-	systemRegistrar->RegisterEditorSystem(name, factory);
+void Plugins::Interface::RegisterEditorSystem(const char* name, ECS::SystemFactory factory, int32_t priority) {
+	systemRegistrar->RegisterEditorSystem(name, factory, priority);
 }
 
 void Plugins::Interface::UnregisterSystem(const char* name) {
