@@ -4,6 +4,8 @@
 #include <Common/Profiling.hpp>
 #include <Common/Rendering/AssetRendererFilter.hpp>
 #include <Common/Rendering/GeometryRenderingStats.hpp>
+#include <EngineCore/CoreComponents/Matrix/MatrixComponent.hpp>
+#include <EngineCore/CoreComponents/Bounds/BoundsComponent.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/Mesh3dAsset.hpp>
 #include <Grindstone.Renderables.3D/include/Components/MeshRendererComponent.hpp>
 #include <Grindstone.Renderables.3D/include/FrustumCulling.hpp>
@@ -39,8 +41,8 @@ namespace Grindstone::Renderer {
 			GS_ASSERT_ENGINE_WITH_MESSAGE(filter.blacklist.GetSize() == 0, "You can only use the blacklist if the whitelist is empty");
 
 			for (entt::entity& entity : filter.whitelist) {
-				auto [transformComponent, meshComponent, meshRendererComponent] = registry.try_get<const TransformComponent, const MeshComponentType, MeshRendererComponent>(entity);
-				if (transformComponent == nullptr || meshComponent == nullptr || meshRendererComponent == nullptr) {
+				auto [matrixComponent, boundsComponent, meshComponent, meshRendererComponent] = registry.try_get<const MatrixComponent, const BoundsComponent, const MeshComponentType, MeshRendererComponent>(entity);
+				if (matrixComponent == nullptr || boundsComponent == nullptr || meshComponent == nullptr || meshRendererComponent == nullptr) {
 					continue;
 				}
 
@@ -50,11 +52,11 @@ namespace Grindstone::Renderer {
 					continue;
 				}
 
-				Math::Matrix4 transform = TransformComponent::GetWorldTransformMatrix(entity, registry);
+				Math::Matrix4 transform = matrixComponent->worldMatrix;
 				glm::mat4 viewTransformTransform = viewMatrix * transform;
 
-				Grindstone::Renderer::AABB aabb{ meshAsset->boundingData.minAABB, meshAsset->boundingData.maxAABB };
-				if (!IsInFrustum(frustum, viewTransformTransform, aabb)) {
+				Grindstone::Renderer::AABB aabb{ .center = boundsComponent->worldCenter, .extents = boundsComponent->worldExtents };
+				if (!IsInFrustum(frustum, aabb)) {
 					renderingStats.objectsCulled += 1;
 					continue;
 				}
@@ -84,11 +86,12 @@ namespace Grindstone::Renderer {
 			GS_ASSERT_ENGINE_WITH_MESSAGE(filter.blacklist.GetSize() == 0, "Blacklist support not implemented yet!");
 			GS_ASSERT_ENGINE_WITH_MESSAGE(filter.whitelist.GetSize() == 0, "You can only use the whitelist if useWhitelist is true");
 
-			auto view = registry.view<const entt::entity, const TransformComponent, const MeshComponentType, MeshRendererComponent>();
+			auto view = registry.view<const entt::entity, const MatrixComponent, const BoundsComponent, const MeshComponentType, MeshRendererComponent>();
 			view.each(
 				[&submeshCallback, &renderingStats, &registry, &renderTasks, &viewMatrix, frustum, renderQueueHash](
 					entt::entity entity,
-					const TransformComponent& transformComponent,
+					const MatrixComponent& matrixComponent,
+					const BoundsComponent& boundsComponent,
 					const MeshComponentType& meshComponent,
 					MeshRendererComponent& meshRenderComponent
 				) {
@@ -98,11 +101,11 @@ namespace Grindstone::Renderer {
 						return;
 					}
 
-					Math::Matrix4 transform = TransformComponent::GetWorldTransformMatrix(entity, registry);
+					Math::Matrix4 transform = matrixComponent.worldMatrix;
 					glm::mat4 viewTransformTransform = viewMatrix * transform;
-
-					Grindstone::Renderer::AABB aabb{ meshAsset->boundingData.minAABB, meshAsset->boundingData.maxAABB };
-					if (!IsInFrustum(frustum, viewTransformTransform, aabb)) {
+					
+					Grindstone::Renderer::AABB aabb{ .center = boundsComponent.worldCenter, .extents = boundsComponent.worldExtents };
+					if (!IsInFrustum(frustum, aabb)) {
 						renderingStats.objectsCulled += 1;
 						return;
 					}
