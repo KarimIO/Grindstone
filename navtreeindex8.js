@@ -1,0 +1,21 @@
+var NAVTREEINDEX8 =
+{
+"structstd_1_1std_1_1hash_3_01Grindstone_1_1GraphicsAPI_1_1GraphicsPipeline_1_1AttachmentData_01_4.html":[4,0,2,0,0],
+"structstd_1_1std_1_1hash_3_01Grindstone_1_1GraphicsAPI_1_1GraphicsPipeline_1_1CreateInfo_01_4.html":[4,0,2,0,1],
+"structstd_1_1std_1_1hash_3_01Grindstone_1_1GraphicsAPI_1_1GraphicsPipeline_1_1PipelineData_01_4.html":[4,0,2,0,2],
+"structstd_1_1std_1_1hash_3_01Grindstone_1_1GraphicsAPI_1_1GraphicsPipeline_1_1ShaderStageData_01_4.html":[4,0,2,0,3],
+"structstd_1_1std_1_1hash_3_01Grindstone_1_1GraphicsAPI_1_1VertexAttributeDescription_01_4.html":[4,0,2,0,4],
+"structstd_1_1std_1_1hash_3_01Grindstone_1_1GraphicsAPI_1_1VertexBindingDescription_01_4.html":[4,0,2,0,5],
+"structstd_1_1std_1_1hash_3_01Grindstone_1_1GraphicsAPI_1_1VertexInputLayout_01_4.html":[4,0,2,0,6],
+"unionGrindstone_1_1GraphicsAPI_1_1ClearColor.html":[2,0,1,12,7],
+"unionGrindstone_1_1GraphicsAPI_1_1ClearColor.html":[4,0,0,11,7],
+"unionGrindstone_1_1GraphicsAPI_1_1ClearUnion.html":[2,0,1,12,10],
+"unionGrindstone_1_1GraphicsAPI_1_1ClearUnion.html":[4,0,0,11,10],
+"unionGrindstone_1_1PipelineAssetMetaData_1_1ParameterValue.html":[2,0,1,20,0],
+"unionGrindstone_1_1PipelineAssetMetaData_1_1ParameterValue.html":[4,0,0,19,0],
+"unionGrindstone_1_1Renderer_1_1TransientResourceUnion.html":[2,0,1,25,66],
+"unionGrindstone_1_1Renderer_1_1TransientResourceUnion.html":[4,0,0,23,66],
+"unionGrindstone_1_1Uuid_1_1_0funion_0e_8____unnamed0____.html":[2,0,1,110,0],
+"unionGrindstone_1_1Uuid_1_1_0funion_0e_8____unnamed0____.html":[4,0,0,106,0],
+"unionTokenData_1_1Data.html":[4,0,64,0]
+};
