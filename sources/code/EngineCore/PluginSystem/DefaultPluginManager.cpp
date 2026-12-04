@@ -1,6 +1,6 @@
 #include <Common/Logger.hpp>
+#include <Common/Profiling.hpp>
 #include <EngineCore/EngineCore.hpp>
-#include <EngineCore/Profiling.hpp>
 #include <EngineCore/Utils/Utilities.hpp>
 
 #include <rapidjson/document.h>

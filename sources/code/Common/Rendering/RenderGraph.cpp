@@ -1,7 +1,5 @@
+#include <Common/Profiling.hpp>
 #include <Common/Rendering/RenderGraph.hpp>
-#include <Common/Graphics/Core.hpp>
-#include <Common/Window/WindowManager.hpp>
-#include <EngineCore/EngineCore.hpp>
 
 #include "RenderGraphFrameResources.hpp"
 
@@ -73,6 +71,7 @@ void Grindstone::Renderer::RenderGraph::ExecuteGraph(Grindstone::Renderer::Rende
 	frameResources.RealizeKeys(context.transientResourceManager);
 
 	for (auto& pass : passes) {
+		GRIND_PROFILE_SCOPE(pass->name.c_str());
 		pass->RealizeResources(context, frameResources);
 		pass->Execute(context, frameResources);
 	}

@@ -1,7 +1,9 @@
 #include <EngineCore/Utils/MemoryAllocator.hpp>
 
-#include "WindowManager.hpp"
+#include <Common/Profiling.hpp>
 #include <Common/Window/GlfwWindow.hpp>
+
+#include "WindowManager.hpp"
 
 using namespace Grindstone::Memory;
 
@@ -53,6 +55,7 @@ void Grindstone::WindowManager::CloseWindow(Grindstone::Window* window) {
 }
 
 void Grindstone::WindowManager::UpdateWindows() {
+	GRIND_PROFILE_FUNC();
 	for (auto window : windows) {
 		window->ImmediateSwapBuffers();
 		window->HandleEvents();

@@ -1,14 +1,16 @@
-#include <stdexcept>
 #include <iostream>
+#include <stdexcept>
 
-#include <EngineCore/Profiling.hpp>
 #include <Common/Logger.hpp>
-#include <EngineCore/EngineCore.hpp>
-#include <EngineCore/ECS/SystemRegistrar.hpp>
-#include <EngineCore/ECS/ComponentRegistrar.hpp>
-#include <EngineCore/CoreComponents/Tag/TagComponent.hpp>
+#include <Common/Profiling.hpp>
+#include <EngineCore/CoreComponents/Bounds/BoundsComponent.hpp>
+#include <EngineCore/CoreComponents/Matrix/MatrixComponent.hpp>
 #include <EngineCore/CoreComponents/Parent/ParentComponent.hpp>
+#include <EngineCore/CoreComponents/Tag/TagComponent.hpp>
 #include <EngineCore/CoreComponents/Transform/TransformComponent.hpp>
+#include <EngineCore/ECS/ComponentRegistrar.hpp>
+#include <EngineCore/ECS/SystemRegistrar.hpp>
+#include <EngineCore/EngineCore.hpp>
 
 #include "Scene.hpp"
 
@@ -72,6 +74,8 @@ ECS::Entity Scene::CreateEntity(entt::entity entityToUse) {
 	entity.AddComponent<TagComponent>("New Entity");
 	entity.AddComponent<TransformComponent>();
 	entity.AddComponent<ParentComponent>();
+	entity.AddComponent<MatrixComponent>();
+	entity.AddComponent<BoundsComponent>();
 	return entity;
 }
 

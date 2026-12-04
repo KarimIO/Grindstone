@@ -1,21 +1,22 @@
-#include <iostream>
-#include <imgui.h>
-#include <imgui_internal.h>
-#include <imgui_impl_vulkan.h>
-#include <imgui_impl_glfw.h>
 #include <GLFW/glfw3.h>
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_vulkan.h>
+#include <imgui_internal.h>
 #include <ImGuizmo.h>
+#include <iostream>
 
-#include <Common/Window/WindowManager.hpp>
-#include <Common/Window/GlfwWindow.hpp>
-#include <Editor/EditorManager.hpp>
 #include <Common/Logger.hpp>
+#include <Common/Profiling.hpp>
+#include <Common/Window/GlfwWindow.hpp>
+#include <Common/Window/WindowManager.hpp>
+#include <Editor/EditorManager.hpp>
 #include <EngineCore/Assets/AssetManager.hpp>
 #include <EngineCore/Assets/Textures/TextureAsset.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanCore.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanRenderPass.hpp>
 #include <Grindstone.RHI.Vulkan/include/VulkanCommandBuffer.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanCore.hpp>
 #include <Grindstone.RHI.Vulkan/include/VulkanDescriptorSet.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanRenderPass.hpp>
 #include <Grindstone.RHI.Vulkan/include/VulkanWindowGraphicsBinding.hpp>
 
 #include "ImguiRendererVulkan.hpp"
@@ -181,6 +182,8 @@ Grindstone::GraphicsAPI::CommandBuffer* ImguiRendererVulkan::GetCommandBuffer() 
 }
 
 bool ImguiRendererVulkan::PreRender() {
+	GRIND_PROFILE_FUNC();
+
 	Grindstone::EngineCore& engineCore = Grindstone::Editor::Manager::GetEngineCore();
 	Grindstone::GraphicsAPI::WindowGraphicsBinding* window = engineCore.windowManager->GetWindowByIndex(0)->GetWindowGraphicsBinding();
 	
@@ -211,6 +214,8 @@ void ImguiRendererVulkan::WaitForResizeAndRecreateSwapchain() {
 }
 
 void ImguiRendererVulkan::PrepareImguiRendering() {
+	GRIND_PROFILE_FUNC();
+
 	Grindstone::EngineCore& engineCore = Grindstone::Editor::Manager::GetEngineCore();
 	GraphicsAPI::WindowGraphicsBinding* window = engineCore.windowManager->GetWindowByIndex(0)->GetWindowGraphicsBinding();
 	GraphicsAPI::RenderPass* renderPass = window->GetRenderPass();
@@ -263,11 +268,12 @@ void ImguiRendererVulkan::PrepareImguiRendering() {
 }
 
 void ImguiRendererVulkan::PostRender() {
+	GRIND_PROFILE_FUNC();
+
 	Grindstone::EngineCore& engineCore = Grindstone::Editor::Manager::GetEngineCore();
 	auto window = engineCore.windowManager->GetWindowByIndex(0)->GetWindowGraphicsBinding();
 	auto currentCommandBuffer = commandBuffers[window->GetCurrentImageIndex()];
 	ImGui::Render();
-
 
 	ImDrawData* imDrawData = ImGui::GetDrawData();
 	if (imDrawData->Textures != nullptr) {

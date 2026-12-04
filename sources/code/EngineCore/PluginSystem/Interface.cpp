@@ -1,14 +1,16 @@
 #include "Interface.hpp"
+#include "Interface.hpp"
 
 #include <Common/Console/Cvars.hpp>
-#include <Common/Window/Window.hpp>
+#include <Common/Logger.hpp>
 #include <Common/Rendering/RendererFeature.hpp>
-#include <EngineCore/Rendering/RenderingPipeline.hpp>
+#include <Common/Window/Window.hpp>
+#include <Common/Profiling.hpp>
 #include <EngineCore/AssetRenderer/AssetRendererManager.hpp>
 #include <EngineCore/ECS/SystemRegistrar.hpp>
-#include <Common/Logger.hpp>
-#include <EngineCore/Utils/MemoryAllocator.hpp>
 #include <EngineCore/EngineCore.hpp>
+#include <EngineCore/Rendering/RenderingPipeline.hpp>
+#include <EngineCore/Utils/MemoryAllocator.hpp>
 #include <EngineCore/WorldContext/WorldContextManager.hpp>
 
 // TODO: Define this type.
@@ -78,6 +80,10 @@ void Plugins::Interface::RegisterDisplayManager(DisplayManager* displayManager) 
 	GetEngineCore()->displayManager = displayManager;
 }
 
+Grindstone::Profiler::Manager* Grindstone::Plugins::Interface::GetProfiler() const {
+	return &Grindstone::Profiler::Manager::Get();
+}
+
 Grindstone::HashedString::HashMap* Grindstone::Plugins::Interface::GetHashedStringMap() const {
 	return Grindstone::HashedString::GetHashedStringMap();
 }
@@ -113,12 +119,12 @@ void Plugins::Interface::EnumerateDisplays(Display* displays) {
 	}
 }
 
-void Plugins::Interface::RegisterSystem(const char* name, ECS::SystemFactory factory) {
-	systemRegistrar->RegisterSystem(name, factory);
+void Plugins::Interface::RegisterSystem(const char* name, ECS::SystemFactory factory, int32_t priority) {
+	systemRegistrar->RegisterSystem(name, factory, priority);
 }
 
-void Plugins::Interface::RegisterEditorSystem(const char* name, ECS::SystemFactory factory) {
-	systemRegistrar->RegisterEditorSystem(name, factory);
+void Plugins::Interface::RegisterEditorSystem(const char* name, ECS::SystemFactory factory, int32_t priority) {
+	systemRegistrar->RegisterEditorSystem(name, factory, priority);
 }
 
 void Plugins::Interface::UnregisterSystem(const char* name) {

@@ -6,6 +6,9 @@
 
 using namespace Grindstone::Profiler;
 
+
+static Manager* profilingInstance = nullptr;
+
 static void WriteProfile(std::ofstream& outputStream, const Result& result) {
 	std::string name = result.name;
 	std::replace(name.begin(), name.end(), '"', '\'');
@@ -75,8 +78,11 @@ void Manager::AddProfile(const Result& result) {
 }
 
 Manager& Manager::Get() {
-	static Manager instance;
-	return instance;
+	return *profilingInstance;
+}
+
+void Manager::Set(Manager* newManager) {
+	profilingInstance = newManager;
 }
 
 const InstrumentationSession& Grindstone::Profiler::Manager::GetAvailableSession() const {

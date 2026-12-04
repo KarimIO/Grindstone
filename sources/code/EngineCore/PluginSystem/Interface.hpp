@@ -67,14 +67,15 @@ namespace Grindstone {
 			virtual Display GetMainDisplay();
 			virtual uint8_t CountDisplays();
 			virtual void EnumerateDisplays(Display* displays);
-			virtual void RegisterSystem(const char* name, ECS::SystemFactory factory);
-			virtual void RegisterEditorSystem(const char* name, ECS::SystemFactory factory);
+			virtual void RegisterSystem(const char* name, ECS::SystemFactory factory, int32_t priority = 500);
+			virtual void RegisterEditorSystem(const char* name, ECS::SystemFactory factory, int32_t priority = 500);
 			virtual void UnregisterSystem(const char* name);
 			virtual void UnregisterEditorSystem(const char* name);
 			virtual void RegisterAssetRenderer(BaseAssetRenderer* assetRenderer);
 			virtual void UnregisterAssetRenderer(BaseAssetRenderer* assetRenderer);
 			virtual void RegisterAssetType(AssetType assetType, const char* typeName, AssetImporter* assetImporter);
 			virtual void UnregisterAssetType(AssetType assetType);
+			virtual Grindstone::Profiler::Manager* GetProfiler() const;
 			virtual Grindstone::HashedString::HashMap* GetHashedStringMap() const;
 			virtual Grindstone::Logger::LoggerState* GetLoggerState() const;
 			virtual Grindstone::Memory::AllocatorCore::AllocatorState* GetAllocatorState() const;

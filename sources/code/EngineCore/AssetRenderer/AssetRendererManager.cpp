@@ -1,6 +1,6 @@
 #include <Common/Graphics/CommandBuffer.hpp>
 #include <Common/Rendering/RenderViewData.hpp>
-#include <EngineCore/Profiling.hpp>
+#include <Common/Profiling.hpp>
 #include <EngineCore/EngineCore.hpp>
 #include <Common/Logger.hpp>
 

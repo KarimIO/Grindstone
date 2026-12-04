@@ -49,7 +49,7 @@ bool EngineCore::EarlyInitialize(EarlyCreateInfo& createInfo) {
 
 	firstFrameTime = std::chrono::steady_clock::now();
 
-	profiler = &Profiler::Manager::Get();
+	Profiler::Manager::Set(AllocatorCore::Allocate<Profiler::Manager>());
 	systemRegistrar = AllocatorCore::Allocate<ECS::SystemRegistrar>();
 	componentRegistrar = AllocatorCore::Allocate<ECS::ComponentRegistrar>();
 
@@ -198,32 +198,47 @@ void EngineCore::ShowMainWindow() {
 
 void EngineCore::Run() {
 	while (!shouldClose) {
+		GRIND_PROFILE_BEGIN_SESSION("Grindstone Running", projectPath / "log/grind-profile-run.json");
 		RunLoopIteration();
 		UpdateWindows();
+		GRIND_PROFILE_END_SESSION();
 	}
 }
 
 void EngineCore::RunEditorLoopIteration() {
-	GRIND_PROFILE_BEGIN_SESSION("Grindstone Running", projectPath / "log/grind-profile-run.json");
 	GraphicsAPI::WindowGraphicsBinding* windowGraphicsBinding = windowManager->GetWindowByIndex(0)->GetWindowGraphicsBinding();
-	windowGraphicsBinding->WaitForRenderingFence();
-	deferredDeletionQueue.SetCurrentImageIndex(windowGraphicsBinding->GetCurrentImageIndex());
-	deferredDeletionQueue.DeleteForFrame();
+	{
+		GRIND_PROFILE_SCOPE("WaitForRenderingFence");
+		windowGraphicsBinding->WaitForRenderingFence();
+	}
+
+	{
+		GRIND_PROFILE_SCOPE("DeferredDeletionQueue");
+		deferredDeletionQueue.SetCurrentImageIndex(windowGraphicsBinding->GetCurrentImageIndex());
+		deferredDeletionQueue.DeleteForFrame();
+	}
+
 	assetManager->ReloadQueuedAssets();
 	CalculateDeltaTime();
 	systemRegistrar->EditorUpdate(*worldContextManager->GetActiveWorldContextSet());
-	GRIND_PROFILE_END_SESSION();
 }
 
 void EngineCore::RunLoopIteration() {
-	GRIND_PROFILE_BEGIN_SESSION("Grindstone Running", projectPath / "log/grind-profile-run.json");
 	GraphicsAPI::WindowGraphicsBinding* windowGraphicsBinding = windowManager->GetWindowByIndex(0)->GetWindowGraphicsBinding();
-	windowGraphicsBinding->WaitForRenderingFence();
-	deferredDeletionQueue.SetCurrentImageIndex(windowGraphicsBinding->GetCurrentImageIndex());
-	deferredDeletionQueue.DeleteForFrame();
+	{
+		GRIND_PROFILE_SCOPE("WaitForRenderingFence");
+		windowGraphicsBinding->WaitForRenderingFence();
+	}
+
+	{
+		GRIND_PROFILE_SCOPE("DeferredDeletionQueue");
+		deferredDeletionQueue.SetCurrentImageIndex(
+			windowGraphicsBinding->GetCurrentImageIndex());
+		deferredDeletionQueue.DeleteForFrame();
+	}
+
 	CalculateDeltaTime();
 	systemRegistrar->Update(*worldContextManager->GetActiveWorldContextSet());
-	GRIND_PROFILE_END_SESSION();
 }
 
 void EngineCore::UpdateWindows() {
@@ -362,7 +377,7 @@ std::filesystem::path EngineCore::GetEngineBinaryPath() const {
 }
 
 Profiler::Manager* EngineCore::GetProfiler() const {
-	return profiler;
+	return &Profiler::Manager::Get();
 }
 
 bool EngineCore::OnTryQuit(Grindstone::Events::BaseEvent* ev) {

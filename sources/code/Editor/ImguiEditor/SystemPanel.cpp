@@ -13,7 +13,7 @@ namespace Grindstone::Editor::ImguiEditor {
 			ImGui::Begin("Systems", &isShowingPanel);
 
 			for (auto& system : systemRegistrar->systemFactories) {
-				RenderSystem(system.first.c_str());
+				RenderSystem(system.name.c_str());
 			}
 
 			ImGui::End();

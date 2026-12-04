@@ -1,12 +1,7 @@
+#include <Common/Profiling.hpp>
 #include <EngineCore/PluginSystem/Interface.hpp>
 #include <EngineCore/Utils/MemoryAllocator.hpp>
-#include <Common/Graphics/Core.hpp>
-#include <EngineCore/CoreComponents/Tag/TagComponent.hpp>
-#include <EngineCore/WorldContext/WorldContextSet.hpp>
-#include <EngineCore/Assets/PipelineSet/GraphicsPipelineAsset.hpp>
-#include <EngineCore/Assets/AssetManager.hpp>
 
-#include <Grindstone.Renderables.3D/include/pch.hpp>
 #include <Grindstone.Renderables.3D/include/AnimationSystem.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/AnimationClipAsset.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/AnimationClipImporter.hpp>
@@ -14,12 +9,14 @@
 #include <Grindstone.Renderables.3D/include/Assets/Mesh3dImporter.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/RigAsset.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/RigImporter.hpp>
-#include <Grindstone.Renderables.3D/include/SkeletalMeshRenderer.hpp>
-#include <Grindstone.Renderables.3D/include/Mesh3dRenderer.hpp>
+#include <Grindstone.Renderables.3D/include/BoundsCalculationSystem.hpp>
 #include <Grindstone.Renderables.3D/include/Components/AnimatorComponent.hpp>
 #include <Grindstone.Renderables.3D/include/Components/MeshComponent.hpp>
-#include <Grindstone.Renderables.3D/include/Components/SkeletalMeshComponent.hpp>
 #include <Grindstone.Renderables.3D/include/Components/MeshRendererComponent.hpp>
+#include <Grindstone.Renderables.3D/include/Components/SkeletalMeshComponent.hpp>
+#include <Grindstone.Renderables.3D/include/Mesh3dRenderer.hpp>
+#include <Grindstone.Renderables.3D/include/SkeletalMeshRenderer.hpp>
+#include <Grindstone.Renderables.3D/include/pch.hpp>
 
 using namespace Grindstone;
 using namespace Grindstone::Memory;
@@ -35,6 +32,7 @@ extern "C" {
 		Grindstone::HashedString::SetHashMap(pluginInterface->GetHashedStringMap());
 		Grindstone::Logger::SetLoggerState(pluginInterface->GetLoggerState());
 		Grindstone::Memory::AllocatorCore::SetAllocatorState(pluginInterface->GetAllocatorState());
+		Grindstone::Profiler::Manager::Set(pluginInterface->GetProfiler());
 
 		Grindstone::EngineCore* engineCore = pluginInterface->GetEngineCore();
 		EngineCore::SetInstance(*engineCore);
@@ -54,6 +52,8 @@ extern "C" {
 		pluginInterface->RegisterComponent<AnimatorComponent>();
 		pluginInterface->RegisterAssetRenderer(skeletalMeshRenderer);
 		pluginInterface->RegisterAssetRenderer(mesh3dRenderer);
+		pluginInterface->RegisterSystem("Bounds Calculation", Grindstone::BoundsCalculationSystem);
+		pluginInterface->RegisterEditorSystem("Ed::Bounds Calculation", Grindstone::BoundsCalculationSystem);
 		pluginInterface->RegisterSystem("Grindstone::AnimateSkeletonSystem", Grindstone::AnimateSkeletonSystem);
 		pluginInterface->RegisterEditorSystem("Grindstone::Ed::AnimateSkeletonSystem", Grindstone::AnimateSkeletonSystem);
 	}

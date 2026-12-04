@@ -1,38 +1,38 @@
-#include <iostream>
+#include <array>
+#include <functional>
+
+#include <Windows.h>
 #include <imgui.h>
 #include <imgui_internal.h>
-#include <ImGuizmo.h>
-#include <Windows.h>
-#include <Winuser.h>
 
-#include <Common/Window/WindowManager.hpp>
 #include <Common/Event/WindowEvent.hpp>
+#include <Common/Profiling.hpp>
+#include <Common/Window/WindowManager.hpp>
 #include <EngineCore/EngineCore.hpp>
-#include <EngineCore/Utils/MemoryAllocator.hpp>
 #include <EngineCore/Events/Dispatcher.hpp>
-#include <Editor/EditorManager.hpp>
-#include <Editor/EditorCamera.hpp>
+#include <EngineCore/Utils/MemoryAllocator.hpp>
+#include <ResourcePipeline/AssetType.hpp>
 
-#include "ViewportPanel.hpp"
-#include "ImguiEditor.hpp"
-#include "ConsolePanel.hpp"
-#include "SystemPanel.hpp"
-#include "InspectorPanel.hpp"
 #include "AssetBrowserPanel.hpp"
-#include "SceneHeirarchyPanel.hpp"
-#include "UserSettings/UserSettingsWindow.hpp"
-#include "ProjectSettings/ProjectSettingsWindow.hpp"
-#include "PluginsWindow.hpp"
-#include "StatsPanel.hpp"
-#include "BuildPopup.hpp"
-#include "ControlBar.hpp"
-#include "StatusBar.hpp"
-#include "Menubar.hpp"
 #include "AssetPicker.hpp"
-#include "ImguiInput.hpp"
-#include "TracingPanel.hpp"
+#include "BuildPopup.hpp"
+#include "ConsolePanel.hpp"
+#include "ControlBar.hpp"
 #include "CvarBrowser.hpp"
+#include "ImguiEditor.hpp"
+#include "ImguiInput.hpp"
 #include "ImguiRenderer.hpp"
+#include "InspectorPanel.hpp"
+#include "Menubar.hpp"
+#include "PluginsWindow.hpp"
+#include "ProjectSettings/ProjectSettingsWindow.hpp"
+#include "SceneHeirarchyPanel.hpp"
+#include "StatsPanel.hpp"
+#include "StatusBar.hpp"
+#include "SystemPanel.hpp"
+#include "TracingPanel.hpp"
+#include "UserSettings/UserSettingsWindow.hpp"
+#include "ViewportPanel.hpp"
 
 using namespace Grindstone::Editor::ImguiEditor;
 using namespace Grindstone::Memory;
@@ -297,6 +297,7 @@ void ImguiEditor::SetupStyles() {
 }
 
 void ImguiEditor::Update() {
+	GRIND_PROFILE_FUNC();
 	if (queueResize) {
 		PerformResize();
 		return;
@@ -313,6 +314,7 @@ void ImguiEditor::Update() {
 }
 
 void ImguiEditor::Render() {
+	GRIND_PROFILE_FUNC();
 	RenderDockspace();
 	tracingPanel->Render();
 	controlBar->Render();

@@ -1,8 +1,11 @@
 #include "../ECS/SystemRegistrar.hpp"
-#include "SetupCoreSystems.hpp"
+#include "MatrixCalculationSystem.hpp"
 #include "RenderSystem.hpp"
-using namespace Grindstone;
 
-void Grindstone::SetupCoreSystems(ECS::SystemRegistrar* registrar) {
-	registrar->RegisterSystem("Render", RenderSystem);
+#include "SetupCoreSystems.hpp"
+
+void Grindstone::SetupCoreSystems(Grindstone::ECS::SystemRegistrar* registrar) {
+	registrar->RegisterSystem("Matrix Calculation", Grindstone::MatrixCalculationSystem, 200);
+	registrar->RegisterEditorSystem("Ed::Matrix Calculation", Grindstone::MatrixCalculationSystem, 200);
+	registrar->RegisterSystem("Render", Grindstone::RenderSystem, 800);
 }

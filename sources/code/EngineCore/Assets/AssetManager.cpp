@@ -1,6 +1,6 @@
 #include <EngineCore/Utils/MemoryAllocator.hpp>
-#include <EngineCore/Profiling.hpp>
 #include <Common/Logger.hpp>
+#include <Common/Profiling.hpp>
 
 #include "Loaders/AssetLoader.hpp"
 #include "Loaders/ArchiveAssetLoader.hpp"

@@ -33,6 +33,7 @@ namespace Grindstone {
 			void EndSession();
 			void AddProfile(const Result& result);
 			static Manager& Get();
+			static void Set(Manager* mgr);
 			virtual const InstrumentationSession& GetAvailableSession() const;
 
 			std::chrono::system_clock::time_point frameStart;

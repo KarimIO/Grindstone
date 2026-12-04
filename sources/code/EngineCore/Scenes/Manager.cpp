@@ -1,7 +1,7 @@
-#include <EngineCore/EngineCore.hpp>
+#include <Common/Profiling.hpp>
 #include <EngineCore/Assets/AssetManager.hpp>
 #include <EngineCore/BuildSettings/SceneBuildSettings.hpp>
-#include <EngineCore/Profiling.hpp>
+#include <EngineCore/EngineCore.hpp>
 #include <EngineCore/Utils/MemoryAllocator.hpp>
 
 #include "SceneLoaderJson.hpp"

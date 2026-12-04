@@ -1,11 +1,14 @@
 #pragma once
 
 #include <Common/HashedString.hpp>
+#include <Common/Profiling.hpp>
 #include <Common/Rendering/AssetRendererFilter.hpp>
 #include <Common/Rendering/GeometryRenderingStats.hpp>
+#include <EngineCore/CoreComponents/Matrix/MatrixComponent.hpp>
+#include <EngineCore/CoreComponents/Bounds/BoundsComponent.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/Mesh3dAsset.hpp>
-#include <Grindstone.Renderables.3D/include/FrustumCulling.hpp>
 #include <Grindstone.Renderables.3D/include/Components/MeshRendererComponent.hpp>
+#include <Grindstone.Renderables.3D/include/FrustumCulling.hpp>
 
 namespace Grindstone::Renderer {
 	struct RenderableBufferPair {
@@ -21,15 +24,16 @@ namespace Grindstone::Renderer {
 		const Grindstone::Rendering::AssetRendererFilter& filter,
 		const Grindstone::Renderer::CullingFrustum& frustum,
 		const glm::mat4& viewMatrix,
-		std::function<void(
+		void(*submeshCallback)(
 			std::vector<RenderTask>&,
 			const Grindstone::HashedString,
 			const Mesh3dAsset::Submesh&,
 			const Mesh3dAsset*,
 			const MeshComponentType&,
 			const MeshRendererComponent&
-		)> submeshCallback
+		)
 	) {
+		GRIND_PROFILE_SCOPE("GenerateTaskList");
 		std::vector<RenderTask> renderTasks;
 		renderTasks.reserve(1000);
 
@@ -37,8 +41,8 @@ namespace Grindstone::Renderer {
 			GS_ASSERT_ENGINE_WITH_MESSAGE(filter.blacklist.GetSize() == 0, "You can only use the blacklist if the whitelist is empty");
 
 			for (entt::entity& entity : filter.whitelist) {
-				auto [transformComponent, meshComponent, meshRendererComponent] = registry.try_get<const TransformComponent, const MeshComponentType, MeshRendererComponent>(entity);
-				if (transformComponent == nullptr || meshComponent == nullptr || meshRendererComponent == nullptr) {
+				auto [matrixComponent, boundsComponent, meshComponent, meshRendererComponent] = registry.try_get<const MatrixComponent, const BoundsComponent, const MeshComponentType, MeshRendererComponent>(entity);
+				if (matrixComponent == nullptr || boundsComponent == nullptr || meshComponent == nullptr || meshRendererComponent == nullptr) {
 					continue;
 				}
 
@@ -48,11 +52,11 @@ namespace Grindstone::Renderer {
 					continue;
 				}
 
-				Math::Matrix4 transform = TransformComponent::GetWorldTransformMatrix(entity, registry);
+				Math::Matrix4 transform = matrixComponent->worldMatrix;
 				glm::mat4 viewTransformTransform = viewMatrix * transform;
 
-				Grindstone::Renderer::AABB aabb{ meshAsset->boundingData.minAABB, meshAsset->boundingData.maxAABB };
-				if (!IsInFrustum(frustum, viewTransformTransform, aabb)) {
+				Grindstone::Renderer::AABB aabb{ .center = boundsComponent->worldCenter, .extents = boundsComponent->worldExtents };
+				if (!IsInFrustum(frustum, aabb)) {
 					renderingStats.objectsCulled += 1;
 					continue;
 				}
@@ -82,11 +86,12 @@ namespace Grindstone::Renderer {
 			GS_ASSERT_ENGINE_WITH_MESSAGE(filter.blacklist.GetSize() == 0, "Blacklist support not implemented yet!");
 			GS_ASSERT_ENGINE_WITH_MESSAGE(filter.whitelist.GetSize() == 0, "You can only use the whitelist if useWhitelist is true");
 
-			auto view = registry.view<const entt::entity, const TransformComponent, const MeshComponentType, MeshRendererComponent>();
+			auto view = registry.view<const entt::entity, const MatrixComponent, const BoundsComponent, const MeshComponentType, MeshRendererComponent>();
 			view.each(
 				[&submeshCallback, &renderingStats, &registry, &renderTasks, &viewMatrix, frustum, renderQueueHash](
 					entt::entity entity,
-					const TransformComponent& transformComponent,
+					const MatrixComponent& matrixComponent,
+					const BoundsComponent& boundsComponent,
 					const MeshComponentType& meshComponent,
 					MeshRendererComponent& meshRenderComponent
 				) {
@@ -96,11 +101,11 @@ namespace Grindstone::Renderer {
 						return;
 					}
 
-					Math::Matrix4 transform = TransformComponent::GetWorldTransformMatrix(entity, registry);
+					Math::Matrix4 transform = matrixComponent.worldMatrix;
 					glm::mat4 viewTransformTransform = viewMatrix * transform;
-
-					Grindstone::Renderer::AABB aabb{ meshAsset->boundingData.minAABB, meshAsset->boundingData.maxAABB };
-					if (!IsInFrustum(frustum, viewTransformTransform, aabb)) {
+					
+					Grindstone::Renderer::AABB aabb{ .center = boundsComponent.worldCenter, .extents = boundsComponent.worldExtents };
+					if (!IsInFrustum(frustum, aabb)) {
 						renderingStats.objectsCulled += 1;
 						return;
 					}
@@ -138,34 +143,33 @@ namespace Grindstone::Renderer {
 		GraphicsAPI::CommandBuffer* commandBuffer,
 		const std::vector<RenderTask>& renderTasks
 	) {
+		GRIND_PROFILE_SCOPE("RenderAllTasks");
 		const GraphicsAPI::PipelineLayout* pipelineLayout = nullptr;
 		const GraphicsAPI::GraphicsPipeline* graphicsPipeline = nullptr;
 		const GraphicsAPI::DescriptorSet* materialDescriptorSet = nullptr;
+		const GraphicsAPI::VertexArrayObject* vertexArrayObject = nullptr;
 
 		for (const RenderTask& renderTask : renderTasks) {
 			if (graphicsPipeline != renderTask.pipeline) {
 				graphicsPipeline = renderTask.pipeline;
 				pipelineLayout = graphicsPipeline->pipelineLayout;
 				commandBuffer->BindGraphicsPipeline(renderTask.pipeline);
+				commandBuffer->BindGraphicsDescriptorSet(pipelineLayout, &engineDescriptorSet, 0, 1);
 				renderingStats.pipelineBinds += 1;
 			}
 
-			commandBuffer->BindVertexArrayObject(renderTask.vertexArrayObject);
-
 			if (renderTask.materialDescriptorSet != materialDescriptorSet) {
-				std::array<GraphicsAPI::DescriptorSet*, 3> descriptors = {
-					engineDescriptorSet,
-					renderTask.materialDescriptorSet,
-					renderTask.perDrawDescriptorSet,
-				};
-				commandBuffer->BindGraphicsDescriptorSet(
-					pipelineLayout,
-					descriptors.data(),
-					0,
-					static_cast<uint32_t>(descriptors.size())
-				);
+				materialDescriptorSet = renderTask.materialDescriptorSet;
+				commandBuffer->BindGraphicsDescriptorSet(pipelineLayout, &materialDescriptorSet, 1u, 1u);
 				renderingStats.materialBinds += 1;
 			}
+
+			if (vertexArrayObject != renderTask.vertexArrayObject) {
+				vertexArrayObject = renderTask.vertexArrayObject;
+				commandBuffer->BindVertexArrayObject(vertexArrayObject);
+			}
+			
+			commandBuffer->BindGraphicsDescriptorSet(pipelineLayout, &renderTask.perDrawDescriptorSet, 2u, 1u);
 
 			renderingStats.drawCalls += 1;
 			renderingStats.vertices += renderTask.indexCount;
