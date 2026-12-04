@@ -2,7 +2,7 @@
 
 #include <Common/Event/BaseEvent.hpp>
 #include <Common/Event/EventType.hpp>
-#include <EngineCore/Profiling.hpp>
+#include <Common/Profiling.hpp>
 
 #include "Dispatcher.hpp"
 
