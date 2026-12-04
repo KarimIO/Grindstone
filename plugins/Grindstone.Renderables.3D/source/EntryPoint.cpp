@@ -9,6 +9,7 @@
 #include <Grindstone.Renderables.3D/include/Assets/Mesh3dImporter.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/RigAsset.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/RigImporter.hpp>
+#include <Grindstone.Renderables.3D/include/BoundsCalculationSystem.hpp>
 #include <Grindstone.Renderables.3D/include/Components/AnimatorComponent.hpp>
 #include <Grindstone.Renderables.3D/include/Components/MeshComponent.hpp>
 #include <Grindstone.Renderables.3D/include/Components/MeshRendererComponent.hpp>
@@ -51,6 +52,8 @@ extern "C" {
 		pluginInterface->RegisterComponent<AnimatorComponent>();
 		pluginInterface->RegisterAssetRenderer(skeletalMeshRenderer);
 		pluginInterface->RegisterAssetRenderer(mesh3dRenderer);
+		pluginInterface->RegisterSystem("Bounds Calculation", Grindstone::BoundsCalculationSystem);
+		pluginInterface->RegisterEditorSystem("Ed::Bounds Calculation", Grindstone::BoundsCalculationSystem);
 		pluginInterface->RegisterSystem("Grindstone::AnimateSkeletonSystem", Grindstone::AnimateSkeletonSystem);
 		pluginInterface->RegisterEditorSystem("Grindstone::Ed::AnimateSkeletonSystem", Grindstone::AnimateSkeletonSystem);
 	}

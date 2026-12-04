@@ -87,7 +87,7 @@ static void SetupGlobalUbos() {
 
 namespace Grindstone {
 	void RenderSystem(Grindstone::WorldContextSet& worldContextSet) {
-		GRIND_PROFILE_SCOPE("RenderSystem()");
+		GRIND_PROFILE_SCOPE("RenderSystem");
 
 		EngineCore& engineCore = EngineCore::GetInstance();
 		if (engineCore.isEditor) {
