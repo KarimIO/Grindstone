@@ -82,12 +82,8 @@ void RenderAsset(Grindstone::Assets::AssetManager* assetManager, const char* tit
 	}
 }
 
-static void RenderRenderQueueTable(const char* name) {
+static void RenderRenderQueueTable(const char* name, const std::vector<Grindstone::Rendering::GeometryRenderStats>& renderingStats) {
 	if (ImGui::TreeNode(name)) {
-		Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
-		Grindstone::Renderer::RenderingPipeline* renderingPipeline = engineCore.GetRenderingPipeline();
-		std::vector<Grindstone::Rendering::GeometryRenderStats> renderingStats = renderingPipeline->GetRenderingStats();
-
 		Grindstone::Rendering::GeometryRenderStats combinedRenderingStats;
 		for (auto& renderingQueueStat : renderingStats) {
 			combinedRenderingStats.drawCalls += renderingQueueStat.drawCalls;
@@ -141,7 +137,7 @@ static void RenderRenderQueuesTable(Grindstone::EngineCore& engineCore) {
 		Grindstone::Editor::ImguiEditor::ImguiEditor& imguiEditor = editorManager.GetImguiEditor();
 		Grindstone::Editor::ImguiEditor::ViewportPanel* viewportPanel = imguiEditor.GetViewportPanel();
 		Grindstone::Editor::EditorCamera* editorCamera = viewportPanel->GetCamera();
-		RenderRenderQueueTable("Rendeirng");
+		RenderRenderQueueTable("Rendering", editorCamera->GetRenderingStats());
 	}
 	/*
 	else {
