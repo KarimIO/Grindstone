@@ -943,6 +943,33 @@ Base::GraphicsPipelineRef Vulkan::Core::GetOrCreateGraphicsPipelineFromCache(
 	return graphicsPipelineCache.GetOrCreate(createInfo);
 }
 
+Base::GraphicsPipeline* Vulkan::Core::GetOrCreateGraphicsPipelineFromCacheNoRef(
+	GraphicsAPI::PipelineLayout* pipelineLayout,
+	const GraphicsAPI::GraphicsPipeline::PipelineData& pipelineData,
+	const GraphicsAPI::VertexInputLayout* vertexInputLayout
+) {
+	Grindstone::GraphicsAPI::GraphicsPipeline::CreateInfo createInfo{
+		.pipelineLayout = pipelineLayout,
+		.pipelineData = pipelineData,
+	};
+
+	if (vertexInputLayout != nullptr) {
+		createInfo.vertexInputLayout = *vertexInputLayout;
+	}
+
+	size_t hash = std::hash<GraphicsAPI::GraphicsPipeline::CreateInfo>{}(createInfo);
+
+	auto gpIt = graphicsPipelineMap.find(hash);
+	if (gpIt != graphicsPipelineMap.end()) {
+		return gpIt->second;
+	}
+
+	auto gpNew = CreateGraphicsPipeline(createInfo);
+	graphicsPipelineMap[hash] = gpNew;
+
+	return gpNew;
+}
+
 Base::PipelineLayoutRef Vulkan::Core::GetOrCreatePipelineLayoutFromCache(const Grindstone::GraphicsAPI::PipelineLayout::CreateInfo& createInfo) {
 	return pipelineLayoutCache.GetOrCreate(createInfo);
 }

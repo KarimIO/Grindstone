@@ -94,6 +94,11 @@ namespace Grindstone::GraphicsAPI {
 			const GraphicsAPI::GraphicsPipeline::PipelineData& pipelineData,
 			const GraphicsAPI::VertexInputLayout* vertexInputLayout
 		) = 0;
+		virtual GraphicsAPI::GraphicsPipeline* GetOrCreateGraphicsPipelineFromCacheNoRef(
+			GraphicsAPI::PipelineLayout* pipelineLayout,
+			const GraphicsAPI::GraphicsPipeline::PipelineData& pipelineData,
+			const GraphicsAPI::VertexInputLayout* vertexInputLayout
+		) = 0;
 		virtual PipelineLayoutRef GetOrCreatePipelineLayoutFromCache(const Grindstone::GraphicsAPI::PipelineLayout::CreateInfo& createInfo) = 0;
 		virtual SamplerRef GetOrCreateSampler(const Grindstone::GraphicsAPI::Sampler::CreateInfo& createInfo) = 0;
 

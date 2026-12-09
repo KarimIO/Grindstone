@@ -1,18 +1,15 @@
-#include <glm/gtx/transform.hpp>
 #include <glm/gtx/quaternion.hpp>
+#include <glm/gtx/transform.hpp>
 
 #include <Common/Graphics/Core.hpp>
-#include <EngineCore/EngineCore.hpp>
-#include <EngineCore/Assets/Materials/MaterialImporter.hpp>
 #include <EngineCore/Assets/PipelineSet/GraphicsPipelineAsset.hpp>
-#include <EngineCore/Scenes/Scene.hpp>
-#include <EngineCore/CoreComponents/Transform/TransformComponent.hpp>
+#include <EngineCore/EngineCore.hpp>
 
-#include <Grindstone.Renderables.3D/include/RenderTasks.hpp>
-#include <Grindstone.Renderables.3D/include/SortRenderTasks.hpp>
-#include <Grindstone.Renderables.3D/include/FrustumCulling.hpp>
-#include <Grindstone.Renderables.3D/include/SkeletalMeshRenderer.hpp>
 #include <Grindstone.Renderables.3D/include/Components/SkeletalMeshComponent.hpp>
+#include <Grindstone.Renderables.3D/include/FrustumCulling.hpp>
+#include <Grindstone.Renderables.3D/include/RenderTasks.hpp>
+#include <Grindstone.Renderables.3D/include/SkeletalMeshRenderer.hpp>
+#include <Grindstone.Renderables.3D/include/SortRenderTasks.hpp>
 
 using namespace Grindstone;
 using namespace Grindstone::GraphicsAPI;

@@ -122,6 +122,11 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 			const GraphicsAPI::GraphicsPipeline::PipelineData& pipelineData,
 			const GraphicsAPI::VertexInputLayout* vertexInputLayout
 		) override;
+		virtual GraphicsAPI::GraphicsPipeline* GetOrCreateGraphicsPipelineFromCacheNoRef(
+			GraphicsAPI::PipelineLayout* pipelineLayout,
+			const GraphicsAPI::GraphicsPipeline::PipelineData& pipelineData,
+			const GraphicsAPI::VertexInputLayout* vertexInputLayout
+		) override;
 		virtual PipelineLayoutRef GetOrCreatePipelineLayoutFromCache(const Grindstone::GraphicsAPI::PipelineLayout::CreateInfo& createInfo) override;
 		virtual SamplerRef GetOrCreateSampler(const Grindstone::GraphicsAPI::Sampler::CreateInfo& createInfo) override;
 
@@ -168,6 +173,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		DescriptorSetLayoutCache descriptorSetLayoutCache;
 		PipelineLayoutCache pipelineLayoutCache;
 		GraphicsPipelineCache graphicsPipelineCache;
+		std::unordered_map<size_t, GraphicsAPI::GraphicsPipeline*> graphicsPipelineMap;
 		SamplerCache samplerCache;
 	};
 }

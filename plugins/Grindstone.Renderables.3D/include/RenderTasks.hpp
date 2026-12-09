@@ -4,8 +4,8 @@
 #include <Common/Profiling.hpp>
 #include <Common/Rendering/AssetRendererFilter.hpp>
 #include <Common/Rendering/GeometryRenderingStats.hpp>
-#include <EngineCore/CoreComponents/Matrix/MatrixComponent.hpp>
 #include <EngineCore/CoreComponents/Bounds/BoundsComponent.hpp>
+#include <EngineCore/CoreComponents/Matrix/MatrixComponent.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/Mesh3dAsset.hpp>
 #include <Grindstone.Renderables.3D/include/Components/MeshRendererComponent.hpp>
 #include <Grindstone.Renderables.3D/include/FrustumCulling.hpp>
