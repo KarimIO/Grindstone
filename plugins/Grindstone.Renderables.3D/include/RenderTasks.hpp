@@ -46,18 +46,18 @@ namespace Grindstone::Renderer {
 					continue;
 				}
 
-				const Mesh3dAsset* meshAsset = meshComponent->mesh.Get();
-
-				if (meshAsset == nullptr) {
+				Math::Matrix4 transform = matrixComponent->worldMatrix;
+				Grindstone::Renderer::AABB aabb{
+					.center = boundsComponent->worldCenter,
+					.extents = boundsComponent->worldExtents};
+				if (!IsInFrustum(frustum, aabb)) {
+					renderingStats.objectsCulled += 1;
 					continue;
 				}
 
-				Math::Matrix4 transform = matrixComponent->worldMatrix;
-				glm::mat4 viewTransformTransform = viewMatrix * transform;
+				const Mesh3dAsset* meshAsset = meshComponent->mesh.Get();
 
-				Grindstone::Renderer::AABB aabb{ .center = boundsComponent->worldCenter, .extents = boundsComponent->worldExtents };
-				if (!IsInFrustum(frustum, aabb)) {
-					renderingStats.objectsCulled += 1;
+				if (meshAsset == nullptr) {
 					continue;
 				}
 
@@ -95,21 +95,19 @@ namespace Grindstone::Renderer {
 					const MeshComponentType& meshComponent,
 					MeshRendererComponent& meshRenderComponent
 				) {
-					const Mesh3dAsset* meshAsset = meshComponent.mesh.Get();
-
-					if (meshAsset == nullptr) {
-						return;
-					}
-
 					Math::Matrix4 transform = matrixComponent.worldMatrix;
-					glm::mat4 viewTransformTransform = viewMatrix * transform;
-					
 					Grindstone::Renderer::AABB aabb{ .center = boundsComponent.worldCenter, .extents = boundsComponent.worldExtents };
 					if (!IsInFrustum(frustum, aabb)) {
 						renderingStats.objectsCulled += 1;
 						return;
 					}
 
+					const Mesh3dAsset* meshAsset = meshComponent.mesh.Get();
+
+					if (meshAsset == nullptr) {
+						return;
+					}
+					
 					renderingStats.objectsRendered += 1;
 
 					RenderableBufferPair renderableData{
