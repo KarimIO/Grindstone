@@ -86,7 +86,7 @@ namespace Grindstone::Renderer {
 			GS_ASSERT_ENGINE_WITH_MESSAGE(filter.blacklist.GetSize() == 0, "Blacklist support not implemented yet!");
 			GS_ASSERT_ENGINE_WITH_MESSAGE(filter.whitelist.GetSize() == 0, "You can only use the whitelist if useWhitelist is true");
 
-			auto view = registry.view<const entt::entity, const MatrixComponent, const BoundsComponent, const MeshComponentType, MeshRendererComponent>();
+			auto view = registry.view<const MatrixComponent, const BoundsComponent, const MeshComponentType, MeshRendererComponent>();
 			view.each(
 				[&submeshCallback, &renderingStats, &registry, &renderTasks, &viewMatrix, frustum, renderQueueHash](
 					entt::entity entity,
