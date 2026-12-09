@@ -177,7 +177,11 @@ bool Manager::SetupImguiEditor() {
 	return true;
 }
 
+#include <Common/Window/WindowManager.hpp>
+
 void Manager::Run() {
+	std::array<uint64_t, 32 * 3> allTimestamps;
+
 	while (!shouldClose) {
 		GRIND_PROFILE_BEGIN_SESSION("Grindstone Running", projectPath / "log/grind-profile-run.json");
 		switch (playMode) {
@@ -202,6 +206,21 @@ void Manager::Run() {
 		auto editorPluginManager = static_cast<Grindstone::Plugins::EditorPluginManager*>(engineCore->GetPluginManager());
 		editorPluginManager->ProcessQueuedPluginInstallsAndUninstalls();
 		GRIND_PROFILE_END_SESSION();
+
+		auto index = engineCore->windowManager->GetWindowByIndex(0)->GetWindowGraphicsBinding()->GetCurrentSwapchainIndex();
+
+		auto timestamps = &allTimestamps[((index + 2) % 3) * 32];
+		engineCore->GetGraphicsCore()->GetTimestamps(timestamps, 16);
+
+		float timestampPeriod = 10.0f;
+		for (size_t i = 0; i < 8; ++i) {
+			size_t t = i * 4;
+			if (timestamps[t + 1] != 0 && timestamps[t + 3] != 0) {
+				float elapsed = float(timestamps[t + 2] - timestamps[t]) / 1000000.0f;
+				std::cout << elapsed << "ms\n";
+			}
+		}
+
 	}
 }
 

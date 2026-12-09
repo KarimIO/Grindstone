@@ -112,6 +112,7 @@ namespace Grindstone::GraphicsAPI {
 
 		virtual void WaitUntilIdle() = 0;
 
+		virtual void GetTimestamps(uint64_t* dataPtr, size_t count) = 0;
 		virtual void BindGraphicsPipeline(GraphicsPipeline* pipeline) = 0;
 		virtual void BindVertexArrayObject(VertexArrayObject*) = 0;
 		virtual	void DrawImmediateIndexed(GeometryType geom_type, bool largeBuffer, int32_t baseVertex, uint32_t indexOffsetPtr, uint32_t indexCount) = 0;

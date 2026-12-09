@@ -47,8 +47,11 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		virtual VkCommandBuffer BeginSingleTimeCommands(const char* debugName);
 		virtual uint32_t GetGraphicsFamily();
 		virtual void EndSingleTimeCommands(VkCommandBuffer commandBuffer);
+		virtual void GetTimestamps(uint64_t* dataPtr, size_t count) override;
 		VkCommandPool GetGraphicsCommandPool() const;
 		GpuCrashTracker& GetGpuCrashTracker();
+		VkQueryPool GetQueryPool() const;
+
 	private:
 
 		VkInstance instance = nullptr;
@@ -150,6 +153,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		std::string apiVersion;
 		VmaAllocator allocator;
 		GpuCrashTracker* gpuCrashTracker = nullptr;
+		VkQueryPool timestampQueryPool;
 
 		Window* primaryWindow = nullptr;
 

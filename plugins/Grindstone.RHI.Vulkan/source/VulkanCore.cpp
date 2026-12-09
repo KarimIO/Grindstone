@@ -180,6 +180,12 @@ bool Vulkan::Core::Initialize(const Base::Core::CreateInfo& ci) {
 	CreateCommandPool();
 	CreateDescriptorPool();
 
+	VkQueryPoolCreateInfo queryPoolInfo{};
+	queryPoolInfo.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+	queryPoolInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
+	queryPoolInfo.queryCount = static_cast<uint32_t>(1024);
+	GS_ASSERT_ENGINE(vkCreateQueryPool(device, &queryPoolInfo, nullptr, &timestampQueryPool) == VK_SUCCESS);
+
 	descriptorSetLayoutCache.SetFactory([this](const auto& ci) -> Base::DescriptorSetLayout* { return this->CreateDescriptorSetLayout(ci); });
 	descriptorSetLayoutCache.SetDeleter([this](auto ptr) { return this->DeleteDescriptorSetLayout(ptr); });
 	
@@ -193,6 +199,23 @@ bool Vulkan::Core::Initialize(const Base::Core::CreateInfo& ci) {
 	samplerCache.SetDeleter([this](auto ptr) { return this->DeleteSampler(ptr); });
 
 	return true;
+}
+
+VkQueryPool Vulkan::Core::GetQueryPool() const {
+	return timestampQueryPool;
+}
+
+void Vulkan::Core::GetTimestamps(uint64_t* dataPtr, size_t count) {
+	vkGetQueryPoolResults(
+		device,
+		timestampQueryPool,
+		0, // firstQuery
+		static_cast<uint32_t>(count), // queryCount
+		count * 2 * sizeof(uint64_t),	// dataSize
+		dataPtr, // array output
+		2 * sizeof(uint64_t), // stride
+		VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT
+	);
 }
 
 void Vulkan::Core::CreateAllocator() {
@@ -337,6 +360,9 @@ void Vulkan::Core::PickPhysicalDevice() {
 
 	VkPhysicalDeviceProperties gpuProperties{};
 	vkGetPhysicalDeviceProperties(physicalDevice, &gpuProperties);
+
+	GPRINT_INFO(LogSource::GraphicsAPI, "Timestamp Period: {}", gpuProperties.limits.timestampPeriod);
+	GPRINT_INFO(LogSource::GraphicsAPI, "Timestamp Compute & Graphics: {}", gpuProperties.limits.timestampComputeAndGraphics ? "true" : "false");
 
 	GPRINT_INFO(LogSource::GraphicsAPI, "Using Device: {}", gpuProperties.deviceName);
 

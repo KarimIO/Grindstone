@@ -333,6 +333,8 @@ void EditorCamera::Render(GraphicsAPI::CommandBuffer* commandBuffer) {
 		gizmoRenderingFlags |= 8;
 	}
 
+	commandBuffer->ResetTimestamps();
+
 	statsForFrame.clear();
 	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> geometryStatsCallback = [this](const auto& stats) { this->GeometryRenderingStatsCallback(stats); };
 

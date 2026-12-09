@@ -70,10 +70,13 @@ void Grindstone::Renderer::RenderGraph::ExecuteGraph(Grindstone::Renderer::Rende
 
 	frameResources.RealizeKeys(context.transientResourceManager);
 
+	size_t i = 0;
 	for (auto& pass : passes) {
 		GRIND_PROFILE_SCOPE(pass->name.c_str());
+		context.commandBuffer->WriteTimestamp(GraphicsAPI::PipelineStageBit::TopOfPipe, i++);
 		pass->RealizeResources(context, frameResources);
 		pass->Execute(context, frameResources);
+		context.commandBuffer->WriteTimestamp(GraphicsAPI::PipelineStageBit::BottomOfPipe, i++);
 	}
 
 	std::vector<GraphicsAPI::ImageBarrier> finalImageBarriers;
