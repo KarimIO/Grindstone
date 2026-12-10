@@ -1,0 +1,57 @@
+{
+    "assetImporterVersion": 1,
+    "metaFileVersion": 1,
+    "defaultUuid": "c0fdc35a-6b86-49a1-83c6-f195863a1c4b",
+    "subassets": [
+        {
+            "displayName": "GtaoDenoiseLastPass",
+            "address": "@CORESHADERS/postProcessing/gtaoDenoiseLastPass",
+            "subassetIdentifier": "GtaoDenoiseLastPass",
+            "uuid": "c0fdc35a-6b86-49a1-83c6-f195863a1c4b",
+            "type": "ComputePipelineSet"
+        },
+        {
+            "displayName": "GtaoDenoisePass",
+            "address": "@CORESHADERS/postProcessing/gtaoDenoisePass",
+            "subassetIdentifier": "GtaoDenoisePass",
+            "uuid": "f1385636-0387-42c9-9dcb-ce11973d5d06",
+            "type": "ComputePipelineSet"
+        },
+        {
+            "displayName": "GtaoHigh",
+            "address": "@CORESHADERS/postProcessing/gtaoHigh",
+            "subassetIdentifier": "GtaoHigh",
+            "uuid": "ad6214f5-7347-43a9-8936-3b9da8755b44",
+            "type": "ComputePipelineSet"
+        },
+        {
+            "displayName": "GtaoLow",
+            "address": "@CORESHADERS/postProcessing/gtaoLow",
+            "subassetIdentifier": "GtaoLow",
+            "uuid": "0a521d6e-dac8-4c5a-ade8-7d4c3b957a8f",
+            "type": "ComputePipelineSet"
+        },
+        {
+            "displayName": "GtaoMedium",
+            "address": "@CORESHADERS/postProcessing/gtaoMedium",
+            "subassetIdentifier": "GtaoMedium",
+            "uuid": "b9bf32f5-ae77-4c86-b509-efab0e532b34",
+            "type": "ComputePipelineSet"
+        },
+        {
+            "displayName": "GtaoPrefilterDepth",
+            "address": "@CORESHADERS/postProcessing/gtaoPrefilterDepth",
+            "subassetIdentifier": "GtaoPrefilterDepth",
+            "uuid": "f3deed7d-a72e-49ba-b05b-e8af180de3bf",
+            "type": "ComputePipelineSet"
+        },
+        {
+            "displayName": "GtaoUltra",
+            "address": "@CORESHADERS/postProcessing/gtaoUltra",
+            "subassetIdentifier": "GtaoUltra",
+            "uuid": "ac246eef-8472-4548-b169-d56149b3817d",
+            "type": "ComputePipelineSet"
+        }
+    ],
+    "importerSettings": {}
+}

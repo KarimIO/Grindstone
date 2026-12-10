@@ -1,0 +1,195 @@
+include "$GRINDSTONE.RENDERER.DEFERRED/pipelineSets/postProcessing/gtaoImpl.gpset"
+
+shaderBlock GtaoSpatioTemporalNoise {
+	shaderHlsl {
+		// Engine-specific screen & temporal noise loader
+		lpfloat2 SpatioTemporalNoise( uint2 pixCoord, uint temporalIndex )    // without TAA, temporalIndex is always 0
+		{
+			float2 noise;
+		#if 1   // Hilbert curve driving R2 (see https://www.shadertoy.com/view/3tB3z3)
+			#ifdef XE_GTAO_HILBERT_LUT_AVAILABLE // load from lookup texture...
+				uint index = g_srcHilbertLUT.Load( uint3( pixCoord % 64, 0 ) ).x;
+			#else // ...or generate in-place?
+				uint index = HilbertIndex( pixCoord.x, pixCoord.y );
+			#endif
+			index += 288*(temporalIndex%64); // why 288? tried out a few and that's the best so far (with XE_HILBERT_LEVEL 6U) - but there's probably better :)
+			// R2 sequence - see http://extremelearning.com.au/unreasonable-effectiveness-of-quasirandom-sequences/
+			return lpfloat2( frac( 0.5 + index * float2(0.75487766624669276005, 0.5698402909980532659114) ) );
+		#else   // Pseudo-random (fastest but looks bad - not a good choice)
+			uint baseHash = Hash32( pixCoord.x + (pixCoord.y << 15) );
+			baseHash = Hash32Combine( baseHash, temporalIndex );
+			return lpfloat2( Hash32ToFloat( baseHash ), Hash32ToFloat( Hash32( baseHash ) ) );
+		#endif
+		}
+	}
+}
+
+shaderBlock GtaoPrefilterPassInputs {
+	shaderHlsl {
+		// input output textures for the first pass (XeGTAO_PrefilterDepths16x16)
+		Texture2D<float>            g_srcRawDepth           : register( t1, space1 );   // source depth buffer data (in NDC space in DirectX)
+		RWTexture2D<lpfloat>        g_outWorkingDepthMIP0   : register( u2, space1 );   // output viewspace depth MIP (these are views into g_srcWorkingDepth MIP levels)
+		RWTexture2D<lpfloat>        g_outWorkingDepthMIP1   : register( u3, space1 );   // output viewspace depth MIP (these are views into g_srcWorkingDepth MIP levels)
+		RWTexture2D<lpfloat>        g_outWorkingDepthMIP2   : register( u4, space1 );   // output viewspace depth MIP (these are views into g_srcWorkingDepth MIP levels)
+		RWTexture2D<lpfloat>        g_outWorkingDepthMIP3   : register( u5, space1 );   // output viewspace depth MIP (these are views into g_srcWorkingDepth MIP levels)
+		RWTexture2D<lpfloat>        g_outWorkingDepthMIP4   : register( u6, space1 );   // output viewspace depth MIP (these are views into g_srcWorkingDepth MIP levels)
+	}
+}
+
+shaderBlock GtaoMainPassInputs {
+	shaderHlsl {
+		Texture2D<lpfloat>          g_srcWorkingDepth       : register( t1, space1 );   // viewspace depth with MIPs, output by XeGTAO_PrefilterDepths16x16 and consumed by XeGTAO_MainPass
+		Texture2D<uint>             g_srcNormalmap          : register( t2, space1 );   // source normal map
+		RWTexture2D<uint>           g_outWorkingAOTerm      : register( u3, space1 );   // output AO term (includes bent normals if enabled - packed as R11G11B10 scaled by AO)
+		RWTexture2D<unorm float>    g_outWorkingEdges       : register( u4, space1 );   // output depth-based edges used by the denoiser
+		// Texture2D<uint>             g_srcHilbertLUT         : register( t5, space1 );   // hilbert lookup table  (if any)
+	}
+}
+
+shaderBlock GtaoDenoisePassInputs {
+	shaderHlsl {
+		Texture2D<uint>             g_srcWorkingAOTerm      : register( t1, space1 );   // coming from previous pass
+		Texture2D<lpfloat>          g_srcWorkingEdges       : register( t2, space1 );   // coming from previous pass
+		RWTexture2D<uint>           g_outFinalAOTerm        : register( u3, space1 );   // final AO term - just 'visibility' or 'visibility + bent normals'
+	}
+}
+
+computeSet "GtaoPrefilterDepth" {
+	shaderEntrypoint: compute PrefilterDepths16x16
+
+	requiresBlocks [
+		GtaoCode,
+		GtaoPrefilterPassInputs,
+		GtaoSpatioTemporalNoise
+	]
+
+	shaderHlsl {
+		[numthreads(8, 8, 1)]
+		void PrefilterDepths16x16( uint2 dispatchThreadID : SV_DispatchThreadID, uint2 groupThreadID : SV_GroupThreadID ) {
+			XeGTAO_PrefilterDepths16x16( dispatchThreadID, groupThreadID, g_GTAOConsts, g_srcRawDepth, g_samplerPointClamp, g_outWorkingDepthMIP0, g_outWorkingDepthMIP1, g_outWorkingDepthMIP2, g_outWorkingDepthMIP3, g_outWorkingDepthMIP4 );
+		}
+	}
+}
+
+computeSet "GtaoLow" {
+	shaderEntrypoint: compute GTAOLow
+
+	requiresBlocks [
+		GtaoCode,
+		GtaoMainPassInputs,
+		GtaoSpatioTemporalNoise
+	]
+
+	shaderHlsl {
+		[numthreads(XE_GTAO_NUMTHREADS_X, XE_GTAO_NUMTHREADS_Y, 1)]
+		void GTAOLow( const uint2 pixCoord : SV_DispatchThreadID ) {
+			XeGTAO_MainPass( pixCoord, 1, 2, SpatioTemporalNoise(pixCoord, g_GTAOConsts.NoiseIndex), LoadNormal(pixCoord), g_GTAOConsts, g_srcWorkingDepth, g_samplerPointClamp, g_outWorkingAOTerm, g_outWorkingEdges );
+		}
+	}
+}
+
+computeSet "GtaoMedium" {
+	shaderEntrypoint: compute GTAOMedium
+
+	requiresBlocks [
+		GtaoCode,
+		GtaoMainPassInputs,
+		GtaoSpatioTemporalNoise
+	]
+
+	shaderHlsl {
+		[numthreads(XE_GTAO_NUMTHREADS_X, XE_GTAO_NUMTHREADS_Y, 1)]
+		void GTAOMedium( const uint2 pixCoord : SV_DispatchThreadID ) {
+			XeGTAO_MainPass( pixCoord, 2, 2, SpatioTemporalNoise(pixCoord, g_GTAOConsts.NoiseIndex), LoadNormal(pixCoord), g_GTAOConsts, g_srcWorkingDepth, g_samplerPointClamp, g_outWorkingAOTerm, g_outWorkingEdges );
+		}
+	}
+}
+
+computeSet "GtaoHigh" {
+	shaderEntrypoint: compute GTAOHigh
+
+	requiresBlocks [
+		GtaoCode,
+		GtaoMainPassInputs,
+		GtaoSpatioTemporalNoise
+	]
+
+	shaderHlsl {
+		[numthreads(XE_GTAO_NUMTHREADS_X, XE_GTAO_NUMTHREADS_Y, 1)]
+		void GTAOHigh( const uint2 pixCoord : SV_DispatchThreadID ) {
+			XeGTAO_MainPass( pixCoord, 3, 3, SpatioTemporalNoise(pixCoord, g_GTAOConsts.NoiseIndex), LoadNormal(pixCoord), g_GTAOConsts, g_srcWorkingDepth, g_samplerPointClamp, g_outWorkingAOTerm, g_outWorkingEdges );
+		}
+	}
+}
+
+computeSet "GtaoUltra" {
+	shaderEntrypoint: compute GTAOUltra
+
+	requiresBlocks [
+		GtaoCode,
+		GtaoMainPassInputs,
+		GtaoSpatioTemporalNoise
+	]
+
+	shaderHlsl {
+		[numthreads(XE_GTAO_NUMTHREADS_X, XE_GTAO_NUMTHREADS_Y, 1)]
+		void GTAOUltra( const uint2 pixCoord : SV_DispatchThreadID ) {
+			XeGTAO_MainPass( pixCoord, 9, 3, SpatioTemporalNoise( pixCoord, g_GTAOConsts.NoiseIndex ), LoadNormal( pixCoord ), g_GTAOConsts, g_srcWorkingDepth, g_samplerPointClamp, g_outWorkingAOTerm, g_outWorkingEdges );
+		}
+	}
+}
+
+computeSet "GtaoDenoisePass" {
+	shaderEntrypoint: compute DenoisePass
+	
+	requiresBlocks [
+		GtaoCode,
+		GtaoDenoisePassInputs,
+		GtaoSpatioTemporalNoise
+	]
+
+	shaderHlsl {
+		[numthreads(XE_GTAO_NUMTHREADS_X, XE_GTAO_NUMTHREADS_Y, 1)]
+		void DenoisePass( const uint2 dispatchThreadID : SV_DispatchThreadID ) {
+			const uint2 pixCoordBase = dispatchThreadID * uint2( 2, 1 );
+			XeGTAO_Denoise( pixCoordBase, g_GTAOConsts, g_srcWorkingAOTerm, g_srcWorkingEdges, g_samplerPointClamp, g_outFinalAOTerm, false );
+		}
+	}
+}
+
+computeSet "GtaoDenoiseLastPass" {
+	shaderEntrypoint: compute DenoiseLastPass
+
+	requiresBlocks [
+		GtaoCode,
+		GtaoDenoisePassInputs,
+		GtaoSpatioTemporalNoise
+	]
+
+	shaderHlsl {
+		[numthreads(XE_GTAO_NUMTHREADS_X, XE_GTAO_NUMTHREADS_Y, 1)]
+		void DenoiseLastPass( const uint2 dispatchThreadID : SV_DispatchThreadID ) {
+			const uint2 pixCoordBase = dispatchThreadID * uint2( 2, 1 );
+			XeGTAO_Denoise( pixCoordBase, g_GTAOConsts, g_srcWorkingAOTerm, g_srcWorkingEdges, g_samplerPointClamp, g_outFinalAOTerm, true );
+		}
+	}
+}
+
+/*
+computeSet "GtaoGenerateNormals" {
+	shaderEntrypoint: compute GenerateNormals
+
+	requiresBlocks [
+		GtaoCode,
+		GtaoSpatioTemporalNoise
+	]
+
+	shaderHlsl {
+		[numthreads(XE_GTAO_NUMTHREADS_X, XE_GTAO_NUMTHREADS_Y, 1)]
+		void GenerateNormals( const uint2 pixCoord : SV_DispatchThreadID ) {
+			float3 viewspaceNormal = XeGTAO_ComputeViewspaceNormal( pixCoord, g_GTAOConsts, g_srcRawDepth, g_samplerPointClamp );
+			g_outNormalmap[ pixCoord ] = XeGTAO_FLOAT3_to_R11G11B10_UNORM( saturate( viewspaceNormal * 0.5 + 0.5 ) );
+		}
+	}
+}
+*/
