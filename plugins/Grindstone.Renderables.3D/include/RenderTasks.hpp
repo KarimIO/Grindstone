@@ -4,8 +4,8 @@
 #include <Common/Profiling.hpp>
 #include <Common/Rendering/AssetRendererFilter.hpp>
 #include <Common/Rendering/GeometryRenderingStats.hpp>
-#include <EngineCore/CoreComponents/Matrix/MatrixComponent.hpp>
 #include <EngineCore/CoreComponents/Bounds/BoundsComponent.hpp>
+#include <EngineCore/CoreComponents/Matrix/MatrixComponent.hpp>
 #include <Grindstone.Renderables.3D/include/Assets/Mesh3dAsset.hpp>
 #include <Grindstone.Renderables.3D/include/Components/MeshRendererComponent.hpp>
 #include <Grindstone.Renderables.3D/include/FrustumCulling.hpp>
@@ -46,18 +46,18 @@ namespace Grindstone::Renderer {
 					continue;
 				}
 
-				const Mesh3dAsset* meshAsset = meshComponent->mesh.Get();
-
-				if (meshAsset == nullptr) {
+				Math::Matrix4 transform = matrixComponent->worldMatrix;
+				Grindstone::Renderer::AABB aabb{
+					.center = boundsComponent->worldCenter,
+					.extents = boundsComponent->worldExtents};
+				if (!IsInFrustum(frustum, aabb)) {
+					renderingStats.objectsCulled += 1;
 					continue;
 				}
 
-				Math::Matrix4 transform = matrixComponent->worldMatrix;
-				glm::mat4 viewTransformTransform = viewMatrix * transform;
+				const Mesh3dAsset* meshAsset = meshComponent->mesh.Get();
 
-				Grindstone::Renderer::AABB aabb{ .center = boundsComponent->worldCenter, .extents = boundsComponent->worldExtents };
-				if (!IsInFrustum(frustum, aabb)) {
-					renderingStats.objectsCulled += 1;
+				if (meshAsset == nullptr) {
 					continue;
 				}
 
@@ -86,7 +86,7 @@ namespace Grindstone::Renderer {
 			GS_ASSERT_ENGINE_WITH_MESSAGE(filter.blacklist.GetSize() == 0, "Blacklist support not implemented yet!");
 			GS_ASSERT_ENGINE_WITH_MESSAGE(filter.whitelist.GetSize() == 0, "You can only use the whitelist if useWhitelist is true");
 
-			auto view = registry.view<const entt::entity, const MatrixComponent, const BoundsComponent, const MeshComponentType, MeshRendererComponent>();
+			auto view = registry.view<const MatrixComponent, const BoundsComponent, const MeshComponentType, MeshRendererComponent>();
 			view.each(
 				[&submeshCallback, &renderingStats, &registry, &renderTasks, &viewMatrix, frustum, renderQueueHash](
 					entt::entity entity,
@@ -95,21 +95,19 @@ namespace Grindstone::Renderer {
 					const MeshComponentType& meshComponent,
 					MeshRendererComponent& meshRenderComponent
 				) {
-					const Mesh3dAsset* meshAsset = meshComponent.mesh.Get();
-
-					if (meshAsset == nullptr) {
-						return;
-					}
-
 					Math::Matrix4 transform = matrixComponent.worldMatrix;
-					glm::mat4 viewTransformTransform = viewMatrix * transform;
-					
 					Grindstone::Renderer::AABB aabb{ .center = boundsComponent.worldCenter, .extents = boundsComponent.worldExtents };
 					if (!IsInFrustum(frustum, aabb)) {
 						renderingStats.objectsCulled += 1;
 						return;
 					}
 
+					const Mesh3dAsset* meshAsset = meshComponent.mesh.Get();
+
+					if (meshAsset == nullptr) {
+						return;
+					}
+					
 					renderingStats.objectsRendered += 1;
 
 					RenderableBufferPair renderableData{

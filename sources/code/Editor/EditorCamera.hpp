@@ -4,7 +4,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <Common/Math.hpp>
-#include <Common/Rendering/RenderGraphBuilder.hpp>
+#include <Common/Rendering/GeometryRenderingStats.hpp>
 #include "GizmoRenderer.hpp"
 
 struct EngineUboStruct {
@@ -57,6 +57,9 @@ namespace Grindstone {
 			glm::vec3 GetRight() const;
 			glm::vec3 GetUp() const;
 
+			const std::vector<Grindstone::Rendering::GeometryRenderStats>& GetRenderingStats() const;
+			const std::vector<std::pair<std::string, float>>& GetRenderPassTimestampStats(size_t i) const;
+
 			bool isGridEnabled = true;
 			bool isBoundingSphereGizmoEnabled = false;
 			bool isBoundingBoxGizmoEnabled = false;
@@ -65,6 +68,7 @@ namespace Grindstone {
 			bool mousePickedThisFrame = false;
 			Grindstone::Math::Int2 mousePickCoordinates;
 		private:
+			void GeometryRenderingStatsCallback(const Grindstone::Rendering::GeometryRenderStats& stats);
 			GraphicsAPI::Buffer* gpuGlobalUniformBufferObject = nullptr;
 
 			Grindstone::GraphicsAPI::DescriptorSetLayoutRef globalDescriptorSetLayout;
@@ -78,6 +82,8 @@ namespace Grindstone {
 			GraphicsAPI::SamplerRef sampler;
 			GraphicsAPI::DescriptorSetLayoutRef descriptorSetLayout;
 			std::array<GraphicsAPI::DescriptorSet*, 3> descriptorSet;
+			std::vector<Grindstone::Rendering::GeometryRenderStats> statsForFrame;
+			std::array<std::vector<std::pair<std::string, float>>, 3> timestampEntries;
 
 			glm::mat4 projection;
 			glm::mat4 view;

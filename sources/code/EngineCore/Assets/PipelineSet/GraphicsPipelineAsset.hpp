@@ -156,17 +156,7 @@ namespace Grindstone {
 
 			Grindstone::GraphicsAPI::Core* graphicsCore = Grindstone::EngineCore::GetInstance().GetGraphicsCore();
 
-			Grindstone::GraphicsAPI::GraphicsPipeline::CreateInfo createInfo{
-				.pipelineLayout = pipelineLayout,
-				.pipelineData = pipelineData,
-			};
-
-			if (vertexInputLayout != nullptr) {
-				createInfo.vertexInputLayout = *vertexInputLayout;
-			}
-
-
-			return graphicsCore->CreateGraphicsPipeline(createInfo);
+			return graphicsCore->GetOrCreateGraphicsPipelineFromCacheNoRef(pipelineLayout, pipelineData, vertexInputLayout);
 		}
 
 		const Grindstone::GraphicsPipelineAsset::Pass* GetPassByName(std::string name) const {

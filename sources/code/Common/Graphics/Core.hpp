@@ -94,6 +94,11 @@ namespace Grindstone::GraphicsAPI {
 			const GraphicsAPI::GraphicsPipeline::PipelineData& pipelineData,
 			const GraphicsAPI::VertexInputLayout* vertexInputLayout
 		) = 0;
+		virtual GraphicsAPI::GraphicsPipeline* GetOrCreateGraphicsPipelineFromCacheNoRef(
+			GraphicsAPI::PipelineLayout* pipelineLayout,
+			const GraphicsAPI::GraphicsPipeline::PipelineData& pipelineData,
+			const GraphicsAPI::VertexInputLayout* vertexInputLayout
+		) = 0;
 		virtual PipelineLayoutRef GetOrCreatePipelineLayoutFromCache(const Grindstone::GraphicsAPI::PipelineLayout::CreateInfo& createInfo) = 0;
 		virtual SamplerRef GetOrCreateSampler(const Grindstone::GraphicsAPI::Sampler::CreateInfo& createInfo) = 0;
 
@@ -112,6 +117,7 @@ namespace Grindstone::GraphicsAPI {
 
 		virtual void WaitUntilIdle() = 0;
 
+		virtual void GetTimestamps(uint64_t* dataPtr, size_t count) = 0;
 		virtual void BindGraphicsPipeline(GraphicsPipeline* pipeline) = 0;
 		virtual void BindVertexArrayObject(VertexArrayObject*) = 0;
 		virtual	void DrawImmediateIndexed(GeometryType geom_type, bool largeBuffer, int32_t baseVertex, uint32_t indexOffsetPtr, uint32_t indexCount) = 0;

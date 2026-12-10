@@ -68,7 +68,7 @@ namespace Grindstone {
 			}
 			else {
 				T value{};
-				memcpy(&value, &it->second.value, sizeof(T));
+				value = reinterpret_cast<const T&>(it->second.value);
 				return value;
 			}
 		}

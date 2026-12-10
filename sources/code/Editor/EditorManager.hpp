@@ -64,6 +64,7 @@ namespace Grindstone::Editor {
 		static EngineCore& GetEngineCore();
 		bool Initialize(const std::unordered_map<std::string, std::string>& cmdLineArgs, std::filesystem::path projectPath);
 		void InitializeQuitCommands();
+		std::array<uint64_t, 512>& GetGpuTimestamps(size_t imageIndex);
 		~Manager();
 		void Run();
 		// Begin to set PlayMode at end of frame.
@@ -108,5 +109,6 @@ namespace Grindstone::Editor {
 		Grindstone::WorldContextSet* runtimeWorldContext = nullptr;
 		Grindstone::WorldContextSet* editorWorldContext = nullptr;
 		Grindstone::Editor::ThumbnailManager thumbnailManager;
+		std::array<std::array<uint64_t, 512>, 3> gpuTimestamps;
 	};
 }

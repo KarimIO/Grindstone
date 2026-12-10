@@ -20,6 +20,8 @@ void Grindstone::Renderer::Gbuffer::Bind(
 	*/
 
 	RenderGraphBuilderResourceRef depthImageRef = context.depthRef;
+	
+	auto pushGeometryRenderingStatsCallback = context.blackboard.GetValue<std::function<void(const Grindstone::Rendering::GeometryRenderStats&)>>("PushGeometryRenderingStatsCallback").GetValue();
 
 	for (const RenderFrameViewContext& view : context.views) {
 		const glm::mat4& projectionMatrix = view.projectionMatrix;
@@ -41,7 +43,7 @@ void Grindstone::Renderer::Gbuffer::Bind(
 					.depthRef = depthRef,
 				};
 			},
-			[projectionMatrix, viewMatrix](
+			[projectionMatrix, viewMatrix, pushGeometryRenderingStatsCallback](
 				Grindstone::Math::IntRect2D viewportArea,
 				const Renderer::RenderGraphContext& cxt,
 				const Grindstone::Renderer::RenderGraphFrameResources& frameResources,
@@ -65,7 +67,7 @@ void Grindstone::Renderer::Gbuffer::Bind(
 					.filter = {}
 				};
 				const Grindstone::Rendering::GeometryRenderStats stats = engineCore.assetRendererManager->RenderQueue("Gbuffer Geometry Opaque", cmd, renderQueueCxt);
-				// TODO: RenderGraph 2.0 - pushRenderingStatsCallback(stats);
+				pushGeometryRenderingStatsCallback(stats);
 			}
 		);
 

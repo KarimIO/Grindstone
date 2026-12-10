@@ -46,7 +46,7 @@ static void RenderPointLightComponent(
 	Grindstone::WorldContextSet* cxtSet,
 	const ECS::Entity entity,
 	Grindstone::PointLightComponent& pointLightComponent,
-	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushRenderingStatsCallback,
+	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushGeometryRenderingStatsCallback,
 	size_t faceIndex
 ) {
 	struct DirectionPair {
@@ -95,7 +95,7 @@ static void RenderPointLightComponent(
 	};
 
 	Grindstone::Rendering::GeometryRenderStats stats = RenderShadowMap(passName, cxtSet, renderViewData, engineCore, cmd);
-	// TODO: RenderGraph 2.0 - pushRenderingStatsCallback(stats);
+	pushGeometryRenderingStatsCallback(stats);
 }
 
 static void RenderSpotLightComponent(
@@ -105,7 +105,7 @@ static void RenderSpotLightComponent(
 	Grindstone::WorldContextSet* cxtSet,
 	const ECS::Entity entity,
 	Grindstone::SpotLightComponent& spotLightComponent,
-	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushRenderingStatsCallback
+	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushGeometryRenderingStatsCallback
 ) {
 	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
 	float fov = glm::radians(spotLightComponent.outerAngle * 2.0f);
@@ -139,7 +139,7 @@ static void RenderSpotLightComponent(
 	};
 
 	Grindstone::Rendering::GeometryRenderStats stats = RenderShadowMap(passName, cxtSet, renderViewData, engineCore, cmd);
-	// TODO: RenderGraph 2.0 - pushRenderingStatsCallback(stats);
+	pushGeometryRenderingStatsCallback(stats);
 }
 
 static std::array<glm::vec4, 8> GetFrustumCornersWorldSpace(const glm::mat4& proj, const glm::mat4& view) {
@@ -237,7 +237,7 @@ static void RenderDirectionalLightComponent(
 	Grindstone::WorldContextSet* cxtSet,
 	const ECS::Entity entity,
 	Grindstone::DirectionalLightComponent& directionalLightComponent,
-	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushRenderingStatsCallback,
+	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushGeometryRenderingStatsCallback,
 	const glm::mat4& lightProjectionMatrix,
 	const glm::mat4& lightViewMatrix,
 	uint32_t cascadeIndex
@@ -251,7 +251,7 @@ static void RenderDirectionalLightComponent(
 	};
 
 	Grindstone::Rendering::GeometryRenderStats stats = RenderShadowMap(passName, cxtSet, renderViewData, engineCore, cmd);
-	// TODO: RenderGraph 2.0 - pushRenderingStatsCallback(stats);
+	pushGeometryRenderingStatsCallback(stats);
 }
 
 static Grindstone::Renderer::RenderGraphBuilderResourceRef AddSpotShadowPass(
@@ -261,7 +261,7 @@ static Grindstone::Renderer::RenderGraphBuilderResourceRef AddSpotShadowPass(
 	Grindstone::Renderer::MetaRect renderingArea,
 	ECS::Entity entity,
 	Grindstone::SpotLightComponent& spotLightComponent,
-	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushRenderingStatsCallback
+	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushGeometryRenderingStatsCallback
 ) {
 	std::string passName = std::format("'{}' Shadow Pass Spot", entityName.c_str());
 	return renderGraphBuilder.CreateGraphicsPass<Grindstone::Renderer::RenderGraphBuilderResourceRef>(
@@ -276,7 +276,7 @@ static Grindstone::Renderer::RenderGraphBuilderResourceRef AddSpotShadowPass(
 
 			return ref;
 		},
-		[entity, &spotLightComponent, pushRenderingStatsCallback, passName](
+		[entity, &spotLightComponent, pushGeometryRenderingStatsCallback, passName](
 			Grindstone::Math::IntRect2D viewportArea,
 			const Renderer::RenderGraphContext& cxt,
 			const Grindstone::Renderer::RenderGraphFrameResources& frameResources,
@@ -289,7 +289,7 @@ static Grindstone::Renderer::RenderGraphBuilderResourceRef AddSpotShadowPass(
 					cxt.worldContextSet,
 					entity,
 					spotLightComponent,
-					pushRenderingStatsCallback
+					pushGeometryRenderingStatsCallback
 				);
 		}
 	);
@@ -302,7 +302,7 @@ static Grindstone::Renderer::RenderGraphBuilderResourceRef AddPointShadowPass(
 	Grindstone::Renderer::MetaRect renderingArea,
 	ECS::Entity entity,
 	Grindstone::PointLightComponent& pointLightComponent,
-	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushRenderingStatsCallback,
+	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushGeometryRenderingStatsCallback,
 	size_t faceIndex
 ) {
 	std::string passName = std::format("'{}' Shadow Pass Point {}", entityName.c_str(), faceIndex);
@@ -318,7 +318,7 @@ static Grindstone::Renderer::RenderGraphBuilderResourceRef AddPointShadowPass(
 
 			return ref;
 		},
-		[entity, &pointLightComponent, faceIndex, pushRenderingStatsCallback, passName](
+		[entity, &pointLightComponent, faceIndex, pushGeometryRenderingStatsCallback, passName](
 			Grindstone::Math::IntRect2D viewportArea,
 			const Renderer::RenderGraphContext& cxt,
 			const Grindstone::Renderer::RenderGraphFrameResources& frameResources,
@@ -331,7 +331,7 @@ static Grindstone::Renderer::RenderGraphBuilderResourceRef AddPointShadowPass(
 				cxt.worldContextSet,
 				entity,
 				pointLightComponent,
-				pushRenderingStatsCallback,
+				pushGeometryRenderingStatsCallback,
 				faceIndex
 			);
 		}
@@ -345,7 +345,7 @@ static Grindstone::Renderer::RenderGraphBuilderResourceRef AddDirectionalShadowP
 	Grindstone::Renderer::MetaRect renderingArea,
 	ECS::Entity entity,
 	Grindstone::DirectionalLightComponent& directionalLight,
-	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushRenderingStatsCallback,
+	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushGeometryRenderingStatsCallback,
 	const glm::mat4& lightProjectionMatrix,
 	const glm::mat4& lightViewMatrix,
 	uint32_t cascadeIndex
@@ -363,7 +363,7 @@ static Grindstone::Renderer::RenderGraphBuilderResourceRef AddDirectionalShadowP
 
 			return ref;
 		},
-		[entity, &directionalLight, lightProjectionMatrix, lightViewMatrix, pushRenderingStatsCallback, cascadeIndex, passName](
+		[entity, &directionalLight, lightProjectionMatrix, lightViewMatrix, pushGeometryRenderingStatsCallback, cascadeIndex, passName](
 			Grindstone::Math::IntRect2D viewportArea,
 			const Renderer::RenderGraphContext& cxt,
 			const Grindstone::Renderer::RenderGraphFrameResources& frameResources,
@@ -376,7 +376,7 @@ static Grindstone::Renderer::RenderGraphBuilderResourceRef AddDirectionalShadowP
 				cxt.worldContextSet,
 				entity,
 				directionalLight,
-				pushRenderingStatsCallback,
+				pushGeometryRenderingStatsCallback,
 				lightProjectionMatrix,
 				lightViewMatrix,
 				cascadeIndex
@@ -409,9 +409,8 @@ void Grindstone::Renderer::Shadow::Bind(
 		const glm::mat4& cameraProjectionMatrix = view.projectionMatrix;
 		const glm::mat4& cameraViewMatrix = view.viewMatrix;
 		Grindstone::WorldContextSet& worldContextSet = context.worldContextSet;
-
-		// TODO: RenderGraph2 - link values
-		std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> pushRenderingStatsCallback;
+		
+		auto pushGeometryRenderingStatsCallback = context.blackboard.GetValue<std::function<void(const Grindstone::Rendering::GeometryRenderStats&)>>("PushGeometryRenderingStatsCallback").GetValue();
 
 		Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
 
@@ -445,7 +444,7 @@ void Grindstone::Renderer::Shadow::Bind(
 		PrepareAtlas(totalShadowMapCount);
 
 		spotLightView.each(
-			[this, &renderGraphBuilder, &shadowAtlasRef, &worldContextSet, pushRenderingStatsCallback](const entt::entity entityHandle, const Grindstone::TagComponent& tag, Grindstone::SpotLightComponent& spotLightComponent) {
+			[this, &renderGraphBuilder, &shadowAtlasRef, &worldContextSet, pushGeometryRenderingStatsCallback](const entt::entity entityHandle, const Grindstone::TagComponent& tag, Grindstone::SpotLightComponent& spotLightComponent) {
 				const ECS::Entity entity = ECS::Entity(entityHandle, &worldContextSet);
 				Grindstone::Math::IntRect2D renderArea;
 				if (GetAtlasRenderArea(renderArea)) {
@@ -455,7 +454,7 @@ void Grindstone::Renderer::Shadow::Bind(
 						renderArea.extent.x,
 						renderArea.extent.y
 					);
-					shadowAtlasRef = AddSpotShadowPass(renderGraphBuilder, tag.tag, shadowAtlasRef, metaRect, entity, spotLightComponent, pushRenderingStatsCallback);
+					shadowAtlasRef = AddSpotShadowPass(renderGraphBuilder, tag.tag, shadowAtlasRef, metaRect, entity, spotLightComponent, pushGeometryRenderingStatsCallback);
 				}
 			}
 		);
@@ -512,7 +511,7 @@ void Grindstone::Renderer::Shadow::Bind(
 		}
 
 		directionalLightView.each(
-			[this, &renderGraphBuilder, &shadowAtlasRef, &worldContextSet, pushRenderingStatsCallback](
+			[this, &renderGraphBuilder, &shadowAtlasRef, &worldContextSet, pushGeometryRenderingStatsCallback](
 				const entt::entity entityHandle,
 				const Grindstone::TagComponent& tag,
 				DirectionalLightComponent& directionalLightComponent
@@ -540,14 +539,14 @@ void Grindstone::Renderer::Shadow::Bind(
 
 						const glm::mat4& lightProjectionMatrix = directionalLightComponent.shadowProjectionMatrix[cascadeIndex];
 						const glm::mat4& lightViewMatrix = directionalLightComponent.shadowViewMatrix[cascadeIndex];
-						shadowAtlasRef = AddDirectionalShadowPass(renderGraphBuilder, tag.tag, shadowAtlasRef, metaRect, entity, directionalLightComponent, pushRenderingStatsCallback, lightProjectionMatrix, lightViewMatrix, cascadeIndex);
+						shadowAtlasRef = AddDirectionalShadowPass(renderGraphBuilder, tag.tag, shadowAtlasRef, metaRect, entity, directionalLightComponent, pushGeometryRenderingStatsCallback, lightProjectionMatrix, lightViewMatrix, cascadeIndex);
 					}
 				}
 			}
 		);
 
 		pointLightView.each(
-			[this, &renderGraphBuilder, &shadowAtlasRef, &worldContextSet, pushRenderingStatsCallback](const entt::entity entityHandle, const Grindstone::TagComponent& tag, Grindstone::PointLightComponent& pointLightComponent) {
+			[this, &renderGraphBuilder, &shadowAtlasRef, &worldContextSet, pushGeometryRenderingStatsCallback](const entt::entity entityHandle, const Grindstone::TagComponent& tag, Grindstone::PointLightComponent& pointLightComponent) {
 				const ECS::Entity entity = ECS::Entity(entityHandle, &worldContextSet);
 				Grindstone::Math::IntRect2D renderArea;
 				for (size_t i = 0; i < 6; ++i) {
@@ -558,7 +557,7 @@ void Grindstone::Renderer::Shadow::Bind(
 							renderArea.extent.x,
 							renderArea.extent.y
 						);
-						shadowAtlasRef = AddPointShadowPass(renderGraphBuilder, tag.tag, shadowAtlasRef, metaRect, entity, pointLightComponent, pushRenderingStatsCallback, i);
+						shadowAtlasRef = AddPointShadowPass(renderGraphBuilder, tag.tag, shadowAtlasRef, metaRect, entity, pointLightComponent, pushGeometryRenderingStatsCallback, i);
 					}
 				}
 			}

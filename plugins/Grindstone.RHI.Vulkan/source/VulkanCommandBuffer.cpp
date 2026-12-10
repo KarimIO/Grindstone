@@ -2,19 +2,20 @@
 
 #include <Common/Logger.hpp>
 
-#include <Grindstone.RHI.Vulkan/include/VulkanFormat.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanRenderPass.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanGraphicsPipeline.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanComputePipeline.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanPipelineLayout.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanFramebuffer.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanVertexArrayObject.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanCore.hpp>
+#include <Graphics/Formats.hpp>
+
 #include <Grindstone.RHI.Vulkan/include/VulkanBuffer.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanImage.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanDescriptorSet.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanDescriptorSetLayout.hpp>
 #include <Grindstone.RHI.Vulkan/include/VulkanCommandBuffer.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanComputePipeline.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanCore.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanDescriptorSet.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanFormat.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanFramebuffer.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanGraphicsPipeline.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanImage.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanPipelineLayout.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanRenderPass.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanVertexArrayObject.hpp>
 
 PFN_vkCmdBeginDebugUtilsLabelEXT pfnVkCmdBeginDebugUtilsLabelEXT;
 PFN_vkCmdEndDebugUtilsLabelEXT pfnVkCmdEndDebugUtilsLabelEXT;
@@ -86,6 +87,16 @@ Vulkan::CommandBuffer::~CommandBuffer() {
 void Vulkan::CommandBuffer::BeginCommandBuffer() {
 	vkResetCommandBuffer(commandBuffer, 0);
 	vkBeginCommandBuffer(commandBuffer, &beginInfo);
+}
+
+void Vulkan::CommandBuffer::ResetTimestamps() {
+	VkQueryPool queryPool = Vulkan::Core::Get().GetQueryPool();
+	vkCmdResetQueryPool(commandBuffer, queryPool, 0, 1024u);
+}
+
+void Vulkan::CommandBuffer::WriteTimestamp(GraphicsAPI::PipelineStageBit pipelineStage, uint32_t queryIndex) {
+	VkQueryPool queryPool = Vulkan::Core::Get().GetQueryPool();
+	vkCmdWriteTimestamp(commandBuffer, TranslatePipelineStageToVulkan(pipelineStage), queryPool, queryIndex);
 }
 
 void Vulkan::CommandBuffer::ClearAttachments(ClearAttachment* attachments, uint32_t attachmentCount, ClearRect* rects, uint32_t rectCount) {
