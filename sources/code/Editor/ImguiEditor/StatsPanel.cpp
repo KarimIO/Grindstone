@@ -1,23 +1,23 @@
 #include <imgui.h>
 #include <vector>
 
+#include <Common/Window/WindowManager.hpp>
 #include <Editor/EditorCamera.hpp>
 #include <Editor/EditorManager.hpp>
-#include <EngineCore/EngineCore.hpp>
-#include <EngineCore/Utils/MemoryAllocator.hpp>
-#include <EngineCore/Assets/AssetManager.hpp>
-#include <EngineCore/Rendering/RenderingPipeline.hpp>
-#include <EngineCore/Assets/Materials/MaterialImporter.hpp>
-#include <EngineCore/Assets/Textures/TextureImporter.hpp>
-#include <EngineCore/Assets/PipelineSet/GraphicsPipelineImporter.hpp>
-#include <EngineCore/Assets/PipelineSet/ComputePipelineImporter.hpp>
 #include <EngineCore/AssetRenderer/AssetRendererManager.hpp>
+#include <EngineCore/Assets/AssetManager.hpp>
+#include <EngineCore/Assets/Materials/MaterialImporter.hpp>
+#include <EngineCore/Assets/PipelineSet/ComputePipelineImporter.hpp>
+#include <EngineCore/Assets/PipelineSet/GraphicsPipelineImporter.hpp>
+#include <EngineCore/Assets/Textures/TextureImporter.hpp>
 #include <EngineCore/CoreComponents/Camera/CameraComponent.hpp>
 #include <EngineCore/CoreComponents/Tag/TagComponent.hpp>
+#include <EngineCore/EngineCore.hpp>
+#include <EngineCore/Utils/MemoryAllocator.hpp>
 
 #include "ImguiEditor.hpp"
-#include "ViewportPanel.hpp"
 #include "StatsPanel.hpp"
+#include "ViewportPanel.hpp"
 
 using namespace Grindstone::Editor::ImguiEditor;
 using namespace Grindstone::Memory;
@@ -132,11 +132,74 @@ static void RenderRenderQueuesTable(Grindstone::EngineCore& engineCore) {
 	}
 
 	Grindstone::Editor::Manager& editorManager = Grindstone::Editor::Manager::GetInstance();
+	
+	Grindstone::Editor::ImguiEditor::ImguiEditor& imguiEditor = editorManager.GetImguiEditor();
+	Grindstone::Editor::ImguiEditor::ViewportPanel* viewportPanel = imguiEditor.GetViewportPanel();
+	Grindstone::Editor::EditorCamera* editorCamera = viewportPanel->GetCamera();
+	
+	size_t imageIndex = editorManager.GetEngineCore().windowManager->GetWindowByIndex(0)->GetWindowGraphicsBinding()->GetCurrentSwapchainIndex();
+	imageIndex = (imageIndex + 1) % 3;
+	auto& timestampMeta = editorCamera->GetRenderPassTimestampStats(imageIndex);
+	auto& timestamps = editorManager.GetGpuTimestamps(imageIndex);
+	float timestampPeriod = 10.0f;
+	if (ImGui::TreeNode("RenderPasses")) {
+		if (ImGui::BeginTable("renderPassesSplit", 3)) {
+			ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch);
+			ImGui::TableSetupColumn("CPU (ms)", ImGuiTableColumnFlags_WidthFixed);
+			ImGui::TableSetupColumn("GPU (ms)", ImGuiTableColumnFlags_WidthFixed);
+
+			ImGui::TableHeadersRow();
+
+			float totalCpuElapsed = 0.0f;
+			float totalGpuElapsed = 0.0f;
+
+			for (size_t i = 0; i < timestampMeta.size(); ++i) {
+				size_t t = i * 4;
+				auto& meta = timestampMeta[i];
+				float gpuElapsed = float(timestamps[t + 2] - timestamps[t]) / 1000000.0f;
+				float cpuElapsed = meta.second * 1000.0f;
+				bool isDataAvailable = timestamps[t + 1] != 0 && timestamps[t + 3] != 0;
+
+				bool isEven = (i % 2) == 0;
+				ImGuiCol_ colorKey = isEven ? ImGuiCol_TableRowBg : ImGuiCol_TableRowBgAlt;
+				ImU32 color = ImGui::GetColorU32(colorKey);
+				ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, color);
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn();
+				ImGui::Text("%s", meta.first.c_str());
+				ImGui::TableNextColumn();
+				ImGui::Text("%.4f", cpuElapsed);
+				ImGui::TableNextColumn();
+				totalCpuElapsed += cpuElapsed;
+				if (isDataAvailable) {
+					totalGpuElapsed += gpuElapsed;
+					ImGui::Text("%.4f", gpuElapsed);
+				}
+				else {
+					ImGui::Text("--");
+				}
+			}
+
+			{
+				bool isEven = (timestampMeta.size() % 2) == 0;
+				ImGuiCol_ colorKey = isEven ? ImGuiCol_TableRowBg : ImGuiCol_TableRowBgAlt;
+				ImU32 color = ImGui::GetColorU32(colorKey);
+				ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, color);
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn();
+				ImGui::Text("Total Time");
+				ImGui::TableNextColumn();
+				ImGui::Text("%.4f", totalCpuElapsed);
+				ImGui::TableNextColumn();
+				ImGui::Text("%.4f", totalGpuElapsed);
+			}
+
+			ImGui::EndTable();
+		}
+		ImGui::TreePop();
+	}
 
 	if (editorManager.GetPlayMode() == Grindstone::Editor::PlayMode::Editor) {
-		Grindstone::Editor::ImguiEditor::ImguiEditor& imguiEditor = editorManager.GetImguiEditor();
-		Grindstone::Editor::ImguiEditor::ViewportPanel* viewportPanel = imguiEditor.GetViewportPanel();
-		Grindstone::Editor::EditorCamera* editorCamera = viewportPanel->GetCamera();
 		RenderRenderQueueTable("Rendering", editorCamera->GetRenderingStats());
 	}
 	/*

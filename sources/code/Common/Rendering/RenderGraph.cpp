@@ -73,10 +73,13 @@ void Grindstone::Renderer::RenderGraph::ExecuteGraph(Grindstone::Renderer::Rende
 	size_t i = 0;
 	for (auto& pass : passes) {
 		GRIND_PROFILE_SCOPE(pass->name.c_str());
+		std::chrono::system_clock::time_point timeStampStart = std::chrono::system_clock::now();
 		context.commandBuffer->WriteTimestamp(GraphicsAPI::PipelineStageBit::TopOfPipe, i++);
 		pass->RealizeResources(context, frameResources);
 		pass->Execute(context, frameResources);
 		context.commandBuffer->WriteTimestamp(GraphicsAPI::PipelineStageBit::BottomOfPipe, i++);
+		std::chrono::duration<float> duration = std::chrono::system_clock::now() - timeStampStart;
+		timestampEntries.emplace_back( pass->name, duration.count() );
 	}
 
 	std::vector<GraphicsAPI::ImageBarrier> finalImageBarriers;
@@ -124,4 +127,8 @@ void Grindstone::Renderer::RenderGraph::ExecuteGraph(Grindstone::Renderer::Rende
 		finalImageBarriers.data(),
 		static_cast<uint32_t>(finalImageBarriers.size())
 	);
+}
+
+const std::vector<std::pair<std::string, float>>& Grindstone::Renderer::RenderGraph::GetTimestampNames() const {
+	return timestampEntries;
 }

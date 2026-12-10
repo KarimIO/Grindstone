@@ -336,6 +336,7 @@ void EditorCamera::Render(GraphicsAPI::CommandBuffer* commandBuffer) {
 	commandBuffer->ResetTimestamps();
 
 	statsForFrame.clear();
+	timestampEntries[imageIndex].clear();
 	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> geometryStatsCallback = [this](const auto& stats) { this->GeometryRenderingStatsCallback(stats); };
 
 	frameCxt.blackboard.SetValue<uint32_t>("GizmoRenderingFlags", gizmoRenderingFlags);
@@ -346,11 +347,15 @@ void EditorCamera::Render(GraphicsAPI::CommandBuffer* commandBuffer) {
 
 	auto renderGraph = renderGraphBuilder.Compile();
 	renderGraph.ExecuteGraph(context);
-
+	timestampEntries[imageIndex] = renderGraph.GetTimestampNames();
 }
 
 void EditorCamera::GeometryRenderingStatsCallback(const Grindstone::Rendering::GeometryRenderStats& stats) {
 	statsForFrame.emplace_back(stats);
+}
+
+const std::vector<std::pair<std::string, float>>& EditorCamera::GetRenderPassTimestampStats(size_t i) const {
+	return timestampEntries[i];
 }
 
 const std::vector<Grindstone::Rendering::GeometryRenderStats>& EditorCamera::GetRenderingStats() const {

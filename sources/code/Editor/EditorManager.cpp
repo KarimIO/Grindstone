@@ -1,8 +1,8 @@
+#include <Windows.h>
 #include <filesystem>
 #include <functional>
 #include <iostream>
 #include <string>
-#include <Windows.h>
 
 #include <Common/Console/Cvars.hpp>
 #include <Common/Event/BaseEvent.hpp>
@@ -11,32 +11,30 @@
 #include <Common/Event/KeyPressCode.hpp>
 #include <Common/Input/CursorMode.hpp>
 #include <Common/Input/InputInterface.hpp>
+#include <Common/Logger.hpp>
+#include <Common/Profiling.hpp>
 #include <Common/ResourcePipeline/AssetType.hpp>
 #include <Common/Utilities/ModuleLoading.hpp>
+#include <Common/Window/WindowManager.hpp>
 #include <Editor/Commands/CommandList.hpp>
 #include <Editor/ImguiEditor/ImguiEditor.hpp>
 #include <Editor/Importers/ImporterManager.hpp>
-#include <Editor/ScriptBuilder/CSharpBuildManager.hpp>
 #include <Editor/PluginSystem/EditorPluginInterface.hpp>
 #include <Editor/PluginSystem/EditorPluginManager.hpp>
-#include <Editor/ImguiEditor/ViewportPanel.hpp>
-#include <EngineCore/EngineCore.hpp>
-#include <EngineCore/Scenes/Manager.hpp>
-#include <EngineCore/Events/Dispatcher.hpp>
-#include <EngineCore/PluginSystem/Interface.hpp>
-#include <EngineCore/Utils/MemoryAllocator.hpp>
-#include <EngineCore/WorldContext/WorldContextManager.hpp>
-#include <Common/Logger.hpp>
-#include <EngineCore/Rendering/RenderingPipeline.hpp>
-
-#include <Common/Profiling.hpp>
 #include <Editor/RendererFeatures/Gizmos.hpp>
 #include <Editor/RendererFeatures/Grid.hpp>
 #include <Editor/RendererFeatures/MousePick.hpp>
 #include <Editor/RendererFeatures/SelectionOutline.hpp>
+#include <Editor/ScriptBuilder/CSharpBuildManager.hpp>
+#include <EngineCore/EngineCore.hpp>
+#include <EngineCore/Events/Dispatcher.hpp>
+#include <EngineCore/PluginSystem/Interface.hpp>
+#include <EngineCore/Rendering/RenderingPipeline.hpp>
+#include <EngineCore/Scenes/Manager.hpp>
+#include <EngineCore/Utils/MemoryAllocator.hpp>
+#include <EngineCore/WorldContext/WorldContextManager.hpp>
 #include "AssetRegistry.hpp"
 #include "AssetTemplateRegistry.hpp"
-#include "EditorCamera.hpp"
 #include "EditorManager.hpp"
 #include "FileAssetLoader.hpp"
 #include "FileManager.hpp"
@@ -172,16 +170,16 @@ void Manager::InitializeQuitCommands() {
 	dispatcher->AddEventListener(Grindstone::Events::EventType::WindowForceQuit, std::bind(&Manager::OnForceQuit, this, std::placeholders::_1));
 }
 
+std::array<uint64_t, 512>& Grindstone::Editor::Manager::GetGpuTimestamps(size_t imageIndex) {
+	return gpuTimestamps[imageIndex];
+}
+
 bool Manager::SetupImguiEditor() {
 	imguiEditor = AllocatorCore::Allocate<ImguiEditor::ImguiEditor>(engineCore);
 	return true;
 }
 
-#include <Common/Window/WindowManager.hpp>
-
 void Manager::Run() {
-	std::array<uint64_t, 32 * 3> allTimestamps;
-
 	while (!shouldClose) {
 		GRIND_PROFILE_BEGIN_SESSION("Grindstone Running", projectPath / "log/grind-profile-run.json");
 		switch (playMode) {
@@ -205,22 +203,11 @@ void Manager::Run() {
 
 		auto editorPluginManager = static_cast<Grindstone::Plugins::EditorPluginManager*>(engineCore->GetPluginManager());
 		editorPluginManager->ProcessQueuedPluginInstallsAndUninstalls();
+
+		auto& timestamps = GetGpuTimestamps(engineCore->windowManager->GetWindowByIndex(0)->GetWindowGraphicsBinding()->GetCurrentSwapchainIndex());
+		engineCore->GetGraphicsCore()->GetTimestamps(timestamps.data(), 128);
+
 		GRIND_PROFILE_END_SESSION();
-
-		auto index = engineCore->windowManager->GetWindowByIndex(0)->GetWindowGraphicsBinding()->GetCurrentSwapchainIndex();
-
-		auto timestamps = &allTimestamps[((index + 2) % 3) * 32];
-		engineCore->GetGraphicsCore()->GetTimestamps(timestamps, 16);
-
-		float timestampPeriod = 10.0f;
-		for (size_t i = 0; i < 8; ++i) {
-			size_t t = i * 4;
-			if (timestamps[t + 1] != 0 && timestamps[t + 3] != 0) {
-				float elapsed = float(timestamps[t + 2] - timestamps[t]) / 1000000.0f;
-				std::cout << elapsed << "ms\n";
-			}
-		}
-
 	}
 }
 

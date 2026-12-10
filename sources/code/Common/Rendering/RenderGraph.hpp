@@ -33,11 +33,13 @@ namespace Grindstone::Renderer {
 		RenderGraph() = default;
 		RenderGraph(std::vector<Grindstone::UniquePtr<Grindstone::Renderer::RenderGraphPass>>&& passes, const std::vector<Grindstone::Renderer::UnionResourceDescription>& resourceDescriptions);
 		void ExecuteGraph(Grindstone::Renderer::RenderGraphContext context);
+		const std::vector<std::pair<std::string, float>>& GetTimestampNames() const;
 
 	protected:
 
 		std::vector<Grindstone::UniquePtr<Grindstone::Renderer::RenderGraphPass>> passes;
 		std::vector<Grindstone::Renderer::UnionResourceDescription> resourceDescriptions;
+		std::vector<std::pair<std::string, float>> timestampEntries;
 
 	};
 }

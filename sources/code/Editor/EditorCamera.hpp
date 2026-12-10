@@ -58,6 +58,7 @@ namespace Grindstone {
 			glm::vec3 GetUp() const;
 
 			const std::vector<Grindstone::Rendering::GeometryRenderStats>& GetRenderingStats() const;
+			const std::vector<std::pair<std::string, float>>& GetRenderPassTimestampStats(size_t i) const;
 
 			bool isGridEnabled = true;
 			bool isBoundingSphereGizmoEnabled = false;
@@ -82,6 +83,7 @@ namespace Grindstone {
 			GraphicsAPI::DescriptorSetLayoutRef descriptorSetLayout;
 			std::array<GraphicsAPI::DescriptorSet*, 3> descriptorSet;
 			std::vector<Grindstone::Rendering::GeometryRenderStats> statsForFrame;
+			std::array<std::vector<std::pair<std::string, float>>, 3> timestampEntries;
 
 			glm::mat4 projection;
 			glm::mat4 view;
