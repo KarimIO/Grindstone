@@ -224,7 +224,7 @@ static void SetupUniformBuffer(
 static void SetupSamplers(
 	const rapidjson::Document& document,
 	Grindstone::GraphicsPipelineAsset& pipelineSetAsset,
-	Grindstone::GraphicsAPI::Image* missingTexture,
+	Grindstone::GraphicsAPI::ImageView* missingTexture,
 	std::vector<GraphicsAPI::DescriptorSet::Binding>& bindings,
 	Grindstone::MaterialAsset& materialAsset
 ) {
@@ -236,7 +236,7 @@ static void SetupSamplers(
 	if (textureCount > 0 && document.HasMember("samplers")) {
 		const auto& resourcesJson = document["samplers"];
 
-		std::vector<GraphicsAPI::Image*> textures;
+		std::vector<GraphicsAPI::ImageView*> textures;
 		textures.resize(textureCount);
 		for (size_t i = 0; i < textureCount; ++i) {
 			const Grindstone::PipelineAssetMetaData::ResourceSlot& resourceMetaData =
@@ -244,7 +244,7 @@ static void SetupSamplers(
 			const char* textureName = resourceMetaData.slotName.c_str();
 
 			if (resourcesJson.HasMember(textureName)) {
-				GraphicsAPI::Image* itemPtr = missingTexture;
+				GraphicsAPI::ImageView* itemPtr = missingTexture;
 				if (!resourcesJson[textureName].IsString()) {
 					GPRINT_ERROR(LogSource::EngineCore, "Textures expects a UUID in the form of a string in member {} of material {}.", textureName, materialAsset.name.c_str());
 				}
@@ -266,7 +266,7 @@ static void SetupSamplers(
 						materialAsset.textures[i] = textureReference;
 						const TextureAsset* textureAsset = textureReference.Get();
 						itemPtr = textureAsset != nullptr
-							? textureAsset->image
+							? textureAsset->imageView
 							: nullptr;
 					}
 				}
@@ -305,12 +305,13 @@ MaterialImporter::MaterialImporter() {
 		GraphicsAPI::ImageUsageFlags::TransferDst |
 		GraphicsAPI::ImageUsageFlags::Sampled;
 	missingTexture = graphicsCore->CreateImage(blackTextureCreateInfo);
+	missingTextureView = graphicsCore->CreateImageView(missingTexture);
 }
 
 static bool LoadMaterial(
 	Grindstone::MaterialAsset& material,
 	const std::string& displayName,
-	Grindstone::GraphicsAPI::Image* missingTexture,
+	Grindstone::GraphicsAPI::ImageView* missingTextureView,
 	const std::string_view materialContent
 ) {
 	GraphicsAPI::Core* graphicsCore = EngineCore::GetInstance().GetGraphicsCore();
@@ -367,7 +368,7 @@ static bool LoadMaterial(
 	std::vector<GraphicsAPI::DescriptorSet::Binding> bindings;
 	bindings.emplace_back(GraphicsAPI::DescriptorSet::Binding::Sampler(material.sampler.Get()));
 	// SetupUniformBuffer(document, *pipelineSetAsset, bindings, displayName, material);
-	SetupSamplers(document, *pipelineSetAsset, missingTexture, bindings, material);
+	SetupSamplers(document, *pipelineSetAsset, missingTextureView, bindings, material);
 
 	std::string descriptorSetName = (displayName + " Material Descriptor Set");
 
@@ -399,7 +400,7 @@ void* MaterialImporter::LoadAsset(Uuid uuid) {
 
 	materialAsset.name = result.displayName;
 	materialAsset.assetLoadStatus = AssetLoadStatus::Loading;
-	if (!LoadMaterial(materialAsset, result.displayName, missingTexture, result.content)) {
+	if (!LoadMaterial(materialAsset, result.displayName, missingTextureView, result.content)) {
 		return nullptr;
 	}
 
@@ -442,7 +443,7 @@ void MaterialImporter::QueueReloadAsset(Uuid uuid) {
 	materialAsset.name = result.displayName;
 	materialAsset.assetLoadStatus = AssetLoadStatus::Reloading;
 
-	LoadMaterial(materialAsset, result.displayName, missingTexture, result.content);
+	LoadMaterial(materialAsset, result.displayName, missingTextureView, result.content);
 }
 
 MaterialImporter::~MaterialImporter() {

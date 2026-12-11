@@ -65,6 +65,7 @@ namespace Grindstone::Renderer {
 
 	struct TransientImageData {
 		GraphicsAPI::Image* image;
+		GraphicsAPI::ImageView* imageView;
 		GraphicsAPI::ImageLayout currentLayout;
 		GraphicsAPI::AccessFlags currentAccessFlags;
 		Grindstone::GraphicsAPI::PipelineStageBit currentPipelineStage;

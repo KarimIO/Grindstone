@@ -29,6 +29,7 @@ namespace Grindstone::Renderer {
 
 		Grindstone::GraphicsAPI::Buffer* ssaoUniformBuffer = nullptr;
 		Grindstone::GraphicsAPI::Image* ssaoNoiseTexture = nullptr;
+		Grindstone::GraphicsAPI::ImageView* ssaoNoiseTextureView = nullptr;
 		Grindstone::GraphicsAPI::SamplerRef screenSampler;
 		Grindstone::GraphicsAPI::SamplerRef ssaoNoiseSampler;
 		Grindstone::GraphicsAPI::DescriptorSetLayoutRef ssaoInputDescriptorSetLayout;

@@ -1,9 +1,23 @@
 #pragma once
 
-#include <Common/Graphics/Image.hpp>
 #include <vulkan/vulkan.h>
 
+#include <Common/Graphics/Image.hpp>
+
 namespace Grindstone::GraphicsAPI::Vulkan {
+	class ImageView : public Grindstone::GraphicsAPI::ImageView {
+	public:
+		ImageView(Grindstone::GraphicsAPI::Image* image);
+		virtual ~ImageView();
+
+		virtual VkImageView GetNativeImageView() const;
+		VkImageAspectFlags GetAspect() const;
+
+		VkImageViewType imageViewType;
+		VkImageAspectFlags aspect;
+		VkImageView imageView = nullptr;
+	};
+
 	class Image : public Grindstone::GraphicsAPI::Image {
 	public:
 		Image(VkImage image, VkFormat format, const char* debugName);
@@ -11,15 +25,14 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		void Create();
 		virtual ~Image();
 	public:
-		virtual VkImage GetImage() const;
-		virtual VkImageView GetImageView() const;
+		virtual VkImage GetNativeImage() const;
 		uint32_t GetWidth() const;
 		uint32_t GetHeight() const;
 		uint32_t GetDepth() const;
 		uint32_t GetMipLevels() const;
 		uint32_t GetArrayLayers() const;
 		VkImageAspectFlags GetAspect() const;
-		void UpdateNativeImage(VkImage image, VkImageView imageView, VkFormat format);
+		void UpdateNativeImage(VkImage image, VkFormat format);
 		virtual void GenerateMipmaps(VkCommandBuffer cmd, VkImage image);
 		virtual void Resize(uint32_t width, uint32_t height) override;
 		virtual void UploadData(
@@ -35,9 +48,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 
 		std::string imageName;
 		VkImageAspectFlags aspect;
-		VkImageViewType imageViewType;
 		VkDeviceMemory imageMemory = nullptr;
-		VkImageView imageView = nullptr;
 		VkImage image = nullptr;
 		VkFormat vkFormat = VK_FORMAT_UNDEFINED;
 	};

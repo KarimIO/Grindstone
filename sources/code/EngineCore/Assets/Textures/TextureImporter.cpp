@@ -60,12 +60,13 @@ static bool LoadTextureAsset(TextureAsset& textureAsset) {
 	samplerCreateInfo.options.mipFilter = GraphicsAPI::TextureFilter::Linear;
 	samplerCreateInfo.options.minFilter = GraphicsAPI::TextureFilter::Linear;
 	samplerCreateInfo.options.magFilter = GraphicsAPI::TextureFilter::Linear;
-	samplerCreateInfo.options.wrapModeU = GraphicsAPI::TextureWrapMode::ClampToEdge;
-	samplerCreateInfo.options.wrapModeV = GraphicsAPI::TextureWrapMode::ClampToEdge;
-	samplerCreateInfo.options.wrapModeW = GraphicsAPI::TextureWrapMode::ClampToEdge;
+	samplerCreateInfo.options.wrapModeU = GraphicsAPI::TextureWrapMode::Repeat;
+	samplerCreateInfo.options.wrapModeV = GraphicsAPI::TextureWrapMode::Repeat;
+	samplerCreateInfo.options.wrapModeW = GraphicsAPI::TextureWrapMode::Repeat;
 
 	GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
 	textureAsset.image = graphicsCore->CreateImage(imgCreateInfo);
+	textureAsset.imageView = graphicsCore->CreateImageView(textureAsset.image);
 	textureAsset.defaultSampler = graphicsCore->GetOrCreateSampler(samplerCreateInfo);
 	textureAsset.assetLoadStatus = Grindstone::AssetLoadStatus::Ready;
 

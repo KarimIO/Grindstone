@@ -3,24 +3,112 @@
 
 #include <Common/Logger.hpp>
 
-#include <Grindstone.RHI.Vulkan/include/VulkanUtils.hpp>
-#include <Grindstone.RHI.Vulkan/include/VulkanFormat.hpp>
 #include <Grindstone.RHI.Vulkan/include/VulkanCore.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanFormat.hpp>
 #include <Grindstone.RHI.Vulkan/include/VulkanImage.hpp>
+#include <Grindstone.RHI.Vulkan/include/VulkanUtils.hpp>
 
 namespace Vulkan = Grindstone::GraphicsAPI::Vulkan;
 
+static VkImageView CreateImageView(VkImage image, VkImageViewType imageViewType, VkFormat format, VkImageAspectFlags aspectFlags, uint32_t mipLevels, uint32_t arrayLayers) {
+	VkImageViewCreateInfo viewInfo{
+		.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+		.image = image,
+		.viewType = imageViewType,
+		.format = format,
+		.subresourceRange{
+			.aspectMask = aspectFlags,
+			.baseMipLevel = 0,
+			.levelCount = mipLevels,
+			.baseArrayLayer = 0,
+			.layerCount = arrayLayers
+		}
+	};
+
+	VkImageView imageView;
+	if (vkCreateImageView(Vulkan::Core::Get().GetDevice(), &viewInfo, nullptr, &imageView) != VK_SUCCESS) {
+		GPRINT_FATAL(Grindstone::LogSource::GraphicsAPI, "failed to create texture image view!");
+	}
+
+	return imageView;
+}
+
+Vulkan::ImageView::ImageView(Grindstone::GraphicsAPI::Image* image) {
+	Grindstone::GraphicsAPI::Vulkan::Image* vkImageWrapper = static_cast<GraphicsAPI::Vulkan::Image*>(image);
+	VkImage vkImage = vkImageWrapper->GetNativeImage();
+	VkFormat vkFormat = TranslateFormatToVulkan(vkImageWrapper->GetFormat());
+	aspect = vkImageWrapper->GetAspect();
+	mipLevels = vkImageWrapper->GetMipLevels();
+	arrayLayers = vkImageWrapper->GetArrayLayers();
+	auto imageUsage = vkImageWrapper->GetImageUsage();
+	auto imageDimension = vkImageWrapper->GetImageDimension();
+	std::string imageName = "ImageView";
+	
+	if (imageUsage.Test(ImageUsageFlags::Cubemap)) {
+		if (arrayLayers > 6) {
+			imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_CUBE_ARRAY;
+		}
+		else {
+			imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_CUBE;
+		}
+	}
+	else {
+		switch (imageDimension) {
+		case GraphicsAPI::ImageDimension::Dimension1D:
+			if (arrayLayers > 1) {
+				imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_1D_ARRAY;
+			}
+			else {
+				imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_1D;
+			}
+			break;
+		case GraphicsAPI::ImageDimension::Dimension2D:
+			if (arrayLayers > 1) {
+				imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+			}
+			else {
+				imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_2D;
+			}
+			break;
+		case GraphicsAPI::ImageDimension::Dimension3D:
+			imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_3D;
+			break;
+		case GraphicsAPI::ImageDimension::Invalid:
+			imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_MAX_ENUM;
+			break;
+		}
+	}
+
+	imageView = ::CreateImageView(vkImage, imageViewType, vkFormat, aspect, mipLevels, arrayLayers);
+
+	if (!imageName.empty()) {
+		std::string imageViewDebugName = imageName + " View";
+		Vulkan::Core& vulkanCore = Vulkan::Core::Get();
+		vulkanCore.NameObject(VK_OBJECT_TYPE_IMAGE_VIEW, imageView, imageViewDebugName.c_str());
+	} else {
+		GPRINT_WARN(LogSource::GraphicsAPI, "Unnamed image!");
+	}
+}
+
+VkImageView Grindstone::GraphicsAPI::Vulkan::ImageView::GetNativeImageView() const {
+	return imageView;
+}
+
+VkImageAspectFlags Grindstone::GraphicsAPI::Vulkan::ImageView::GetAspect() const {
+	return aspect;
+}
+
+Vulkan::ImageView::~ImageView() {
+	VkDevice device = Vulkan::Core::Get().GetDevice();
+	vkDestroyImageView(device, imageView, nullptr);
+}
+
 Vulkan::Image::Image(VkImage image, VkFormat format, const char* debugName) :
-	GraphicsAPI::Image(1, 1, 1, 1, 1, 1, ImageDimension::Dimension2D, Format::Invalid, ImageUsageFlags::Sampled, MemoryUsage::GPUOnly),
-	imageName(debugName),
-	aspect(VK_IMAGE_ASPECT_COLOR_BIT),
-	imageViewType(VkImageViewType::VK_IMAGE_VIEW_TYPE_2D) {
-	UpdateNativeImage(image, imageView, format);
-	imageView = CreateImageView(image, imageViewType, vkFormat, aspect, mipLevels, arrayLayers);
+	GraphicsAPI::Image(1, 1, 1, 1, 1, 1, ImageDimension::Dimension2D, TranslateFormatFromVulkan(format), ImageUsageFlags::Sampled, MemoryUsage::GPUOnly),
+	imageName(debugName) {
+	UpdateNativeImage(image, format);
 
 	Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_IMAGE, image, imageName.c_str());
-	std::string imageViewDebugName = std::format("{} View", imageName);
-	Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_IMAGE_VIEW, imageView, imageViewDebugName.c_str());
 }
 
 Vulkan::Image::Image(const CreateInfo& createInfo) :
@@ -86,59 +174,21 @@ void Vulkan::Image::Create() {
 		aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 	}
 
-	if (imageUsage.Test(ImageUsageFlags::Cubemap)) {
-		if (arrayLayers > 6) {
-			imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_CUBE_ARRAY;
-		}
-		else {
-			imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_CUBE;
-		}
-	}
-	else {
-		switch (imageDimension) {
-		case GraphicsAPI::ImageDimension::Dimension1D:
-			if (arrayLayers > 1) {
-				imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_1D_ARRAY;
-			}
-			else {
-				imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_1D;
-			}
-			break;
-		case GraphicsAPI::ImageDimension::Dimension2D:
-			if (arrayLayers > 1) {
-				imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_2D_ARRAY;
-			}
-			else {
-				imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_2D;
-			}
-			break;
-		case GraphicsAPI::ImageDimension::Dimension3D:
-			imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_3D;
-			break;
-		case GraphicsAPI::ImageDimension::Invalid:
-			imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_MAX_ENUM;
-			break;
-		}
-	}
-
 	this->CreateImage();
-	imageView = CreateImageView(image, imageViewType, vkFormat, aspect, mipLevels, arrayLayers);
 
 	if (!imageName.empty()) {
-		std::string imageViewDebugName = imageName + " View";
 		std::string imageMemoryDebugName = imageName + " Memory";
-		Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_IMAGE, image, imageName.c_str());
-		Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_IMAGE_VIEW, imageView, imageViewDebugName.c_str());
-		Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_DEVICE_MEMORY, imageMemory, imageMemoryDebugName.c_str());
+		Vulkan::Core& vulkanCore = Vulkan::Core::Get();
+		vulkanCore.NameObject(VK_OBJECT_TYPE_IMAGE, image, imageName.c_str());
+		vulkanCore.NameObject(VK_OBJECT_TYPE_DEVICE_MEMORY, imageMemory, imageMemoryDebugName.c_str());
 	}
 	else {
 		GPRINT_WARN(LogSource::GraphicsAPI, "Unnamed image!");
 	}
 }
 
-void Vulkan::Image::UpdateNativeImage(VkImage newImage, VkImageView newImageView, VkFormat newFormat) {
+void Vulkan::Image::UpdateNativeImage(VkImage newImage, VkFormat newFormat) {
 	image = newImage;
-	imageView = newImageView;
 	vkFormat = newFormat;
 }
 
@@ -261,7 +311,6 @@ void Vulkan::Image::Resize(uint32_t newWidth, uint32_t newHeight) {
 	height = newHeight;
 
 	VkDevice device = Vulkan::Core::Get().GetDevice();
-	vkDestroyImageView(device, imageView, nullptr);
 	vkDestroyImage(device, image, nullptr);
 	vkFreeMemory(device, imageMemory, nullptr);
 	Create();
@@ -269,8 +318,6 @@ void Vulkan::Image::Resize(uint32_t newWidth, uint32_t newHeight) {
 
 Vulkan::Image::~Image() {
 	VkDevice device = Vulkan::Core::Get().GetDevice();
-	vkDestroyImageView(device, imageView, nullptr);
-
 	vkDestroyImage(device, image, nullptr);
 	vkFreeMemory(device, imageMemory, nullptr);
 }
@@ -625,12 +672,8 @@ Grindstone::Buffer Vulkan::Image::ReadbackMemory() {
 	return buffer;
 }
 
-VkImage Vulkan::Image::GetImage() const {
+VkImage Vulkan::Image::GetNativeImage() const {
 	return image;
-}
-
-VkImageView Vulkan::Image::GetImageView() const {
-	return imageView;
 }
 
 uint32_t Vulkan::Image::GetWidth() const {

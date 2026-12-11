@@ -119,12 +119,16 @@ Grindstone::Renderer::TransientImageKey Grindstone::Renderer::TransientResourceM
 	GraphicsAPI::Image* image = graphicsCore->CreateImage(createInfo);
 	GS_ASSERT(image != nullptr);
 
+	GraphicsAPI::ImageView* imageView = graphicsCore->CreateImageView(image);
+	GS_ASSERT(imageView != nullptr);
+
 	auto& imageTypeEntry = images[desc];
 	size_t index = imageTypeEntry.size();
 	auto& newImage = imageTypeEntry.emplace_back(
 		PooledImage{
 			.data = TransientImageData {
 				.image = image,
+				.imageView = imageView,
 				.currentLayout = GraphicsAPI::ImageLayout::Undefined,
 				.currentAccessFlags = GraphicsAPI::AccessFlags::None,
 				.currentPipelineStage = GraphicsAPI::PipelineStageBit::None

@@ -244,7 +244,7 @@ namespace Grindstone::Renderer {
 		Grindstone::GraphicsAPI::ImageLayout		externalFinalLayout;
 		Grindstone::GraphicsAPI::AccessFlags		externalFinalAccessFlags;
 		Grindstone::GraphicsAPI::PipelineStageBit	externalFinalPipelineStage;
-		std::function<Grindstone::GraphicsAPI::Image*()> externalGetterCallback;
+		std::function<std::pair<Grindstone::GraphicsAPI::Image*, Grindstone::GraphicsAPI::ImageView*>()> externalGetterCallback;
 
 		bool operator==(const ImageDescription& other) const {
 			return 

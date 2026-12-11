@@ -189,17 +189,18 @@ void Grindstone::Renderer::PipelineRenderGraphPass::RealizeResources(
 		const Grindstone::Renderer::PassImageDesc& imageDesc = imageDescs[i];
 		ResourceId imageRef = imageDesc.ref.GetResourceIndex();
 		Grindstone::GraphicsAPI::Image* image = frameResources.GetImage(imageRef);
+		Grindstone::GraphicsAPI::ImageView* imageView = frameResources.GetImageView(imageRef);
 
 		if (imageDesc.IsShaderInput()) {
 			Grindstone::GraphicsAPI::BindingType bindingType;
 
 			if (Any(imageDesc.usage & RenderGraphImageUsage::Sampled)) {
 				bindingType = Grindstone::GraphicsAPI::BindingType::SampledImage;
-				bindings.emplace_back(GraphicsAPI::DescriptorSet::Binding::SampledImage(image));
+				bindings.emplace_back(GraphicsAPI::DescriptorSet::Binding::SampledImage(imageView));
 			}
 			else if (Any(imageDesc.usage & RenderGraphImageUsage::Storage)) {
 				bindingType = Grindstone::GraphicsAPI::BindingType::StorageImage;
-				bindings.emplace_back(GraphicsAPI::DescriptorSet::Binding::StorageImage(image));
+				bindings.emplace_back(GraphicsAPI::DescriptorSet::Binding::StorageImage(imageView));
 			}
 			else {
 				GS_ASSERT("Invalid image description type.");
@@ -336,12 +337,12 @@ Grindstone::Math::IntRect2D Grindstone::Renderer::GraphicsRenderGraphPassBase::P
 			continue;
 		}
 
-		GraphicsAPI::Image* image = frameResources.GetImage(desc.ref.resourceIndex);
+		GraphicsAPI::ImageView* imageView = frameResources.GetImageView(desc.ref.resourceIndex);
 
 		if (Any(desc.usage & RenderGraphImageUsage::ColorAttachment)) {
 			colorAttachments.emplace_back(
 				GraphicsAPI::RenderAttachment{
-					.image = image,
+				.imageView = imageView,
 					.imageLayout = Grindstone::GraphicsAPI::ImageLayout::ColorAttachment,
 					.loadOp = desc.attachment.loadOp,
 					.storeOp = Grindstone::GraphicsAPI::StoreOp::Store,
@@ -351,7 +352,7 @@ Grindstone::Math::IntRect2D Grindstone::Renderer::GraphicsRenderGraphPassBase::P
 		}
 		else {
 			depthAttachment = GraphicsAPI::RenderAttachment{
-				.image = image,
+				.imageView = imageView,
 				.imageLayout = (Any(desc.usage & RenderGraphImageUsage::Read)
 					? Grindstone::GraphicsAPI::ImageLayout::DepthRead
 					: Grindstone::GraphicsAPI::ImageLayout::DepthWrite),

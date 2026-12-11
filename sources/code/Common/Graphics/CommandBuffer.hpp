@@ -7,6 +7,8 @@
 #include "Framebuffer.hpp"
 
 namespace Grindstone::GraphicsAPI {
+	class Image;
+	class ImageView;
 	class Buffer;
 	class RenderPass;
 	class Framebuffer;
@@ -81,7 +83,7 @@ namespace Grindstone::GraphicsAPI {
 	};
 
 	struct RenderAttachment {
-		Grindstone::GraphicsAPI::Image*			image = nullptr;
+		Grindstone::GraphicsAPI::ImageView*		imageView = nullptr;
 		Grindstone::GraphicsAPI::ImageLayout	imageLayout;
 		Grindstone::GraphicsAPI::LoadOp			loadOp = Grindstone::GraphicsAPI::LoadOp::Clear;
 		Grindstone::GraphicsAPI::StoreOp		storeOp = Grindstone::GraphicsAPI::StoreOp::Store;

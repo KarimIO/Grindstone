@@ -63,6 +63,7 @@ namespace Grindstone::GraphicsAPI {
 		virtual void AdjustPerspective(float *perspective) = 0;
 
 		virtual void DeleteImage(Image* ptr) = 0;
+		virtual void DeleteImageView(ImageView* ptr) = 0;
 		virtual void DeleteSampler(Sampler* ptr) = 0;
 		virtual void DeleteFramebuffer(Framebuffer* ptr) = 0;
 		virtual void DeleteBuffer(Buffer* ptr) = 0;
@@ -85,6 +86,7 @@ namespace Grindstone::GraphicsAPI {
 		virtual GraphicsAPI::Buffer* CreateBuffer(const Buffer::CreateInfo& ci) = 0;
 		virtual GraphicsAPI::Sampler* CreateSampler(const Sampler::CreateInfo& createInfo) = 0;
 		virtual GraphicsAPI::Image* CreateImage(const Image::CreateInfo& createInfo) = 0;
+		virtual GraphicsAPI::ImageView* CreateImageView(Image* image) = 0;
 		virtual GraphicsAPI::DescriptorSet* CreateDescriptorSet(const DescriptorSet::CreateInfo& ci) = 0;
 		virtual GraphicsAPI::DescriptorSetLayout* CreateDescriptorSetLayout(const DescriptorSetLayout::CreateInfo& ci) = 0;
 

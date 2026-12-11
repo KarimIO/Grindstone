@@ -26,11 +26,14 @@ void Grindstone::Renderer::RenderGraph::ExecuteGraph(Grindstone::Renderer::Rende
 		if (std::holds_alternative<Grindstone::Renderer::ImageDescription>(entry)) {
 			const Grindstone::Renderer::ImageDescription& desc = std::get<Grindstone::Renderer::ImageDescription>(entry);
 			if (desc.externalGetterCallback != nullptr) {
+				auto imgPair = desc.externalGetterCallback();
+
 				frameResources.imageKeys[id] = Grindstone::Renderer::TransientImageKey{
 					.poolIndex = SIZE_MAX
 				};
 				frameResources.externalImages[id] = Grindstone::Renderer::TransientImageData{
-					.image = desc.externalGetterCallback(),
+					.image = imgPair.first,
+					.imageView = imgPair.second,
 					.currentLayout = desc.externalInitialLayout,
 					.currentAccessFlags = desc.externalInitialAccessFlags,
 					.currentPipelineStage = desc.externalInitialPipelineStage,

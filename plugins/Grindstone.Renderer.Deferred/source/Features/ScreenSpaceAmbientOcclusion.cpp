@@ -81,6 +81,7 @@ void Grindstone::Renderer::ScreenSpaceAmbientOcclusion::CreateSsaoKernelAndNoise
 			GraphicsAPI::ImageUsageFlags::TransferSrc |
 			GraphicsAPI::ImageUsageFlags::Sampled;
 		ssaoNoiseTexture = graphicsCore->CreateImage(ssaoNoiseImgCreateInfo);
+		ssaoNoiseTextureView = graphicsCore->CreateImageView(ssaoNoiseTexture);
 	}
 
 	{
@@ -136,7 +137,7 @@ void Grindstone::Renderer::ScreenSpaceAmbientOcclusion::CreateSsaoKernelAndNoise
 	{
 		std::array<GraphicsAPI::DescriptorSet::Binding, 3> ssaoLayoutBindings{
 			GraphicsAPI::DescriptorSet::Binding::Sampler(ssaoNoiseSampler.Get()),
-			GraphicsAPI::DescriptorSet::Binding::SampledImage(ssaoNoiseTexture),
+			GraphicsAPI::DescriptorSet::Binding::SampledImage(ssaoNoiseTextureView),
 			GraphicsAPI::DescriptorSet::Binding::UniformBuffer(ssaoUniformBuffer)
 		};
 

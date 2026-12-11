@@ -42,6 +42,14 @@ inline Grindstone::GraphicsAPI::ImageUsageFlags operator|(Grindstone::GraphicsAP
 }
 
 namespace Grindstone::GraphicsAPI {
+	class ImageView {
+	public:
+		virtual ~ImageView() = default;
+	protected:
+		uint32_t mipLevels;
+		uint32_t arrayLayers;
+	};
+
 	/*! Images represent pixel data. They can include a multitude of formats
 		representing red, green, blue, and alpha channels. They represent 1d,
 		2d, or 3d buffers, cubemaps, etc. These also include sampler information.

@@ -15,6 +15,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 	struct ImageSet {
 		Framebuffer* framebuffer;
 		Image* swapChainTarget;
+		Vulkan::ImageView* swapChainTargetView;
 		VkFence fence;
 	};
 
@@ -62,6 +63,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		virtual void ImmediateSwapBuffers() override;
 		virtual void Resize(uint32_t width, uint32_t height) override;
 		virtual GraphicsAPI::Image* GetCurrentSwapchainImage() const override { return imageSets[currentSwapchainImageIndex].swapChainTarget; }
+		virtual GraphicsAPI::ImageView* GetCurrentSwapchainImageView() const override { return imageSets[currentSwapchainImageIndex].swapChainTargetView; }
 		virtual GraphicsAPI::Image* GetSwapchainImage(uint32_t index) const override { return imageSets[index].swapChainTarget; }
 		virtual GraphicsAPI::Format GetSwapchainFormat() const override { return swapchainFormat; }
 		VkFormat GetSwapchainVulkanFormat() const { return swapchainVulkanFormat; }

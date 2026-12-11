@@ -915,6 +915,10 @@ Base::Image* Vulkan::Core::CreateImage(const Base::Image::CreateInfo& createInfo
 	return static_cast<Base::Image*>(AllocatorCore::AllocateNamed<Vulkan::Image>(createInfo.debugName ? createInfo.debugName : "Vulkan::Image", createInfo));
 }
 
+Base::ImageView* Vulkan::Core::CreateImageView(Base::Image* img) {
+	return static_cast<Base::ImageView*>(AllocatorCore::AllocateNamed<Vulkan::ImageView>("ImageView", img));
+}
+
 Base::DescriptorSet* Vulkan::Core::CreateDescriptorSet(const Base::DescriptorSet::CreateInfo& ci) {
 	return static_cast<Base::DescriptorSet*>(AllocatorCore::AllocateNamed<Vulkan::DescriptorSet>(ci.debugName ? ci.debugName : "Vulkan::DescriptorSet", ci));
 }
@@ -1021,6 +1025,10 @@ void Vulkan::Core::DeleteImage(Base::Image* ptr) {
 	AllocatorCore::Free(static_cast<Vulkan::Image*>(ptr));
 }
 
+void Vulkan::Core::DeleteImageView(Base::ImageView* ptr) {
+	AllocatorCore::Free(static_cast<Vulkan::ImageView*>(ptr));
+}
+
 void Vulkan::Core::DeleteDescriptorSet(Base::DescriptorSet* ptr) {
 	Vulkan::DescriptorSet* vkDescriptorSetWrapper = static_cast<Vulkan::DescriptorSet*>(ptr);
 	VkDescriptorSet vkDescriptorSet = vkDescriptorSetWrapper->GetDescriptorSet();
@@ -1065,9 +1073,9 @@ inline bool Vulkan::Core::SupportsMultiDrawIndirect() const {
 //==================================
 void Vulkan::Core::Clear(
 	[[maybe_unused]] ClearMode mask,
-    [[maybe_unused]] float clear_color[4],
-    [[maybe_unused]] float clear_depth,
-    [[maybe_unused]] uint32_t clear_stencil
+	[[maybe_unused]] float clear_color[4],
+	[[maybe_unused]] float clear_depth,
+	[[maybe_unused]] uint32_t clear_stencil
 ) {
 	GPRINT_FATAL(LogSource::GraphicsAPI, "Vulkan::Core::Clear is not used.");
 	assert(false);
@@ -1081,19 +1089,19 @@ void Vulkan::Core::BindVertexArrayObject(Base::VertexArrayObject *) {
 	assert(false);
 }
 void Vulkan::Core::DrawImmediateIndexed(
-    [[maybe_unused]] GeometryType geometryType,
-    [[maybe_unused]] bool largeBuffer,
+	[[maybe_unused]] GeometryType geometryType,
+	[[maybe_unused]] bool largeBuffer,
 	[[maybe_unused]] int32_t baseVertex,
-    [[maybe_unused]] uint32_t indexOffsetPtr,
-    [[maybe_unused]] uint32_t indexCount
+	[[maybe_unused]] uint32_t indexOffsetPtr,
+	[[maybe_unused]] uint32_t indexCount
 ) {
 	GPRINT_FATAL(LogSource::GraphicsAPI, "Vulkan::Core::DrawImmediateIndexed is not used.");
 	assert(false);
 }
 void Vulkan::Core::DrawImmediateVertices(
-    [[maybe_unused]] GeometryType geometryType,
+	[[maybe_unused]] GeometryType geometryType,
 	[[maybe_unused]] uint32_t base,
-    [[maybe_unused]] uint32_t count
+	[[maybe_unused]] uint32_t count
 ) {
 	GPRINT_FATAL(LogSource::GraphicsAPI, "Vulkan::Core::DrawImmediateVertices is not used.");
 	assert(false);
@@ -1115,8 +1123,8 @@ void Vulkan::Core::SetColorMask([[maybe_unused]] ColorMask mask) {
 }
 
 void Vulkan::Core::CopyDepthBufferFromReadToWrite(
-    [[maybe_unused]] uint32_t srcWidth, [[maybe_unused]] uint32_t srcHeight,
-    [[maybe_unused]] uint32_t dstWidth, [[maybe_unused]] uint32_t dstHeight) {}
+	[[maybe_unused]] uint32_t srcWidth, [[maybe_unused]] uint32_t srcHeight,
+	[[maybe_unused]] uint32_t dstWidth, [[maybe_unused]] uint32_t dstHeight) {}
 
 void Vulkan::Core::BindDefaultFramebuffer() {
 }

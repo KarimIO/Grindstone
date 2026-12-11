@@ -22,14 +22,14 @@ namespace Grindstone::Renderer {
 			const entt::registry& registry,
 			const Grindstone::AssetReference<Grindstone::TextureAsset> brdfLut,
 			Grindstone::GraphicsAPI::DescriptorSet* reflectionDescriptorSet,
-			Grindstone::GraphicsAPI::Image*& currentEnvironmentMapImage
+			Grindstone::GraphicsAPI::ImageView*& currentEnvironmentMapImageView
 		);
 
 		Grindstone::AssetReference<Grindstone::ComputePipelineAsset> ssrPipelineSet;
 		Grindstone::GraphicsAPI::SamplerRef screenSampler;
 
 		Grindstone::AssetReference<Grindstone::TextureAsset> brdfLut;
-		Grindstone::GraphicsAPI::Image* currentEnvironmentMapImage = nullptr;
+		Grindstone::GraphicsAPI::ImageView* currentEnvironmentMapImageView = nullptr;
 		Grindstone::GraphicsAPI::DescriptorSetLayoutRef reflectionDescriptorSetLayout;
 		Grindstone::GraphicsAPI::DescriptorSet* reflectionDescriptorSet = nullptr;
 	};

@@ -79,6 +79,8 @@ namespace Grindstone {
 			GizmoRenderer gizmoRenderer;
 			std::array<GraphicsAPI::Image*, 3> renderTarget;
 			std::array<GraphicsAPI::Image*, 3> depthTarget;
+			std::array<GraphicsAPI::ImageView*, 3> renderTargetView;
+			std::array<GraphicsAPI::ImageView*, 3> depthTargetView;
 			GraphicsAPI::SamplerRef sampler;
 			GraphicsAPI::DescriptorSetLayoutRef descriptorSetLayout;
 			std::array<GraphicsAPI::DescriptorSet*, 3> descriptorSet;

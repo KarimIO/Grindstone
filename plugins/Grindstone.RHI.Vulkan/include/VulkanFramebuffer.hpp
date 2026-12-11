@@ -42,15 +42,15 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		virtual uint32_t GetWidth() const override;
 		virtual uint32_t GetHeight() const override;
 		virtual uint32_t GetRenderTargetCount() const override;
-		virtual Grindstone::GraphicsAPI::Image* GetRenderTarget(uint32_t index) const override;
-		virtual Grindstone::GraphicsAPI::Image* GetDepthStencilTarget() const override;
+		virtual Grindstone::GraphicsAPI::ImageView* GetRenderTarget(uint32_t index) const override;
+		virtual Grindstone::GraphicsAPI::ImageView* GetDepthStencilTarget() const override;
 	private:
 		void Create();
 		void Cleanup();
 
 		std::string debugName;
-		std::vector<Image*> colorAttachments;
-		Image* depthAttachment = nullptr;
+		std::vector<ImageView*> colorAttachments;
+		ImageView* depthAttachment = nullptr;
 
 		VkFramebuffer framebuffer = nullptr;
 		GraphicsAPI::RenderPass* renderPass = nullptr;

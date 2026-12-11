@@ -1,6 +1,9 @@
 #pragma once
 
 #include <stdint.h>
+
+#include <Common/Containers/ResourceCache.hpp>
+
 #include "Formats.hpp"
 
 namespace Grindstone::GraphicsAPI {

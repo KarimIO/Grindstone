@@ -8,6 +8,7 @@
 
 static struct ThumbnailGeneratorContext {
 	Grindstone::GraphicsAPI::Image* renderTargetImage = nullptr;
+	Grindstone::GraphicsAPI::ImageView* renderTargetImageView = nullptr;
 	Grindstone::GraphicsAPI::SamplerRef sampler;
 	Grindstone::GraphicsAPI::CommandBuffer* commandBuffer = nullptr;
 	Grindstone::GraphicsAPI::DescriptorSet* descriptorSet = nullptr;
@@ -96,6 +97,7 @@ bool Grindstone::Editor::Importers::GenerateTextureThumbnail(Grindstone::Uuid uu
 		return false;
 	}
 	GraphicsAPI::Image* image = texture->image;
+	GraphicsAPI::ImageView* imageView = texture->imageView;
 	if (image->GetImageDimension() != GraphicsAPI::ImageDimension::Dimension2D) {
 		return false;
 	}
@@ -111,17 +113,18 @@ bool Grindstone::Editor::Importers::GenerateTextureThumbnail(Grindstone::Uuid uu
 	Grindstone::GraphicsAPI::GraphicsPipeline* pipeline = pipelineAsset->GetFirstPassPipeline(&thumbnailGeneratorContext.vertexInputLayout);
 
 	Grindstone::GraphicsAPI::Image* renderTarget = thumbnailGeneratorContext.renderTargetImage;
+	Grindstone::GraphicsAPI::ImageView* renderTargetView = thumbnailGeneratorContext.renderTargetImageView;
 
 	Grindstone::Math::IntRect2D rect(0, 0, 128u, 128u);
 	Grindstone::GraphicsAPI::ClearColor clearValues = { 0.0f, 0.0f, 0.0f, 1.0f };
 
 	Grindstone::GraphicsAPI::RenderAttachment colorAttachment{
-		.image = renderTarget,
+		.imageView = renderTargetView,
 		.imageLayout = Grindstone::GraphicsAPI::ImageLayout::ColorAttachment,
 		.clearValue = clearValues
 	};
 
-	Grindstone::GraphicsAPI::DescriptorSet::Binding textureBinding = Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(image);
+	Grindstone::GraphicsAPI::DescriptorSet::Binding textureBinding = Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(imageView);
 
 	GraphicsAPI::ImageBarrier preImageBarrier{
 		.image = renderTarget,

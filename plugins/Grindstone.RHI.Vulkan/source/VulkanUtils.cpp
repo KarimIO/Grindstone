@@ -4,46 +4,6 @@
 #include <Grindstone.RHI.Vulkan/include/VulkanUtils.hpp>
 
 namespace Grindstone::GraphicsAPI::Vulkan {
-	VkImageView CreateImageView(VkImage image, VkImageViewType imageViewType, VkFormat format, VkImageAspectFlags aspectFlags, uint32_t mipLevels, uint32_t arrayLayers) {
-		VkImageViewCreateInfo viewInfo = {};
-		viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		viewInfo.image = image;
-		viewInfo.viewType = imageViewType;
-		viewInfo.format = format;
-		viewInfo.subresourceRange.aspectMask = aspectFlags;
-		viewInfo.subresourceRange.baseMipLevel = 0;
-		viewInfo.subresourceRange.levelCount = mipLevels;
-		viewInfo.subresourceRange.baseArrayLayer = 0;
-		viewInfo.subresourceRange.layerCount = arrayLayers;
-
-		VkImageView imageView;
-		if (vkCreateImageView(Vulkan::Core::Get().GetDevice(), &viewInfo, nullptr, &imageView) != VK_SUCCESS) {
-			GPRINT_FATAL(LogSource::GraphicsAPI, "failed to create texture image view!");
-		}
-
-		return imageView;
-	}
-		
-	VkImageView CreateCubemapView(VkImage image, VkFormat format, VkImageAspectFlags aspectFlags, uint32_t mipLevels) {
-		VkImageViewCreateInfo viewInfo = {};
-		viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		viewInfo.image = image;
-		viewInfo.viewType = VK_IMAGE_VIEW_TYPE_CUBE;
-		viewInfo.format = format;
-		viewInfo.subresourceRange.aspectMask = aspectFlags;
-		viewInfo.subresourceRange.baseMipLevel = 0;
-		viewInfo.subresourceRange.levelCount = mipLevels;
-		viewInfo.subresourceRange.baseArrayLayer = 0;
-		viewInfo.subresourceRange.layerCount = 6;
-
-		VkImageView imageView;
-		if (vkCreateImageView(Vulkan::Core::Get().GetDevice(), &viewInfo, nullptr, &imageView) != VK_SUCCESS) {
-			GPRINT_FATAL(LogSource::GraphicsAPI, "failed to create texture image view!");
-		}
-
-		return imageView;
-	}
-
 	VkDeviceSize CreateImage(
 		uint32_t width,
 		uint32_t height,
@@ -63,7 +23,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		VkImageCreateInfo imageInfo{};
 		imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
 		imageInfo.imageType = VK_IMAGE_TYPE_2D;
-		imageInfo.extent.width = width;
+		imageInfo.extent.width = width;	
 		imageInfo.extent.height = height;
 		imageInfo.extent.depth = depth;
 		imageInfo.mipLevels = mipLevels;

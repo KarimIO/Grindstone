@@ -214,10 +214,12 @@ void Vulkan::WindowGraphicsBinding::SubmitWindowObjects(WindowBindingDataNative&
 
 		if (imageSet.swapChainTarget == nullptr) {
 			std::string debugName = std::format("Swapchain Image {}", i);
+			std::string debugNameView = debugName + "View";
 			imageSet.swapChainTarget = Memory::AllocatorCore::Allocate<Vulkan::Image>(native.image, swapchainVulkanFormat, debugName.c_str());
+			imageSet.swapChainTargetView = Memory::AllocatorCore::Allocate<Vulkan::ImageView>(imageSet.swapChainTarget);
 		}
 		else {
-			static_cast<Vulkan::Image*>(imageSet.swapChainTarget)->UpdateNativeImage(native.image, native.imageView, swapchainVulkanFormat);
+			static_cast<Vulkan::Image*>(imageSet.swapChainTarget)->UpdateNativeImage(native.image, swapchainVulkanFormat);
 		}
 	}
 }
@@ -340,8 +342,9 @@ void Vulkan::WindowGraphicsBinding::CreateImageSets() {
 			imageDebugName.c_str()
 		);
 
-		VkImageView attachments[] = { rt->GetImageView() };
-		framebufferInfo.pAttachments = attachments;
+		Vulkan::ImageView* imageView = Memory::AllocatorCore::Allocate<Vulkan::ImageView>(rt);
+		VkImageView imageViewNative = imageView->GetNativeImageView();
+		framebufferInfo.pAttachments = &imageViewNative;
 
 		VkFramebuffer vkFramebuffer = nullptr;
 		VkResult result = vkCreateFramebuffer(device, &framebufferInfo, nullptr, &vkFramebuffer);
@@ -352,6 +355,7 @@ void Vulkan::WindowGraphicsBinding::CreateImageSets() {
 
 		Vulkan::ImageSet& imageSet = imageSets[i];
 		imageSet.swapChainTarget = rt;
+		imageSet.swapChainTargetView = imageView;
 		imageSet.framebuffer = Memory::AllocatorCore::Allocate<Vulkan::Framebuffer>(
 			renderPass,
 			vkFramebuffer,
