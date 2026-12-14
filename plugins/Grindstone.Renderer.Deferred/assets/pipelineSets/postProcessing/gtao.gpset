@@ -51,7 +51,10 @@ shaderBlock GtaoMainPassInputs {
 
 		lpfloat3 LoadNormal( int2 pos )
 		{
-			return lpfloat3(normalize(g_srcNormalmap.Load(int3(pos, 0)).xyz));
+			float3 normalSampleValue = g_srcNormalmap.Load(int3(pos, 0)).xyz;
+			float3 normals = ViewNormal(g_GTAOConsts.viewMatrix, normalSampleValue);
+			normals.z = -normals.z;
+			return lpfloat3(normalize(normals));
 		}
 
 	}
