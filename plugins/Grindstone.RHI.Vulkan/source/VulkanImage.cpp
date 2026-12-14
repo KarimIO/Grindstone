@@ -10,42 +10,33 @@
 
 namespace Vulkan = Grindstone::GraphicsAPI::Vulkan;
 
-static VkImageView CreateImageView(VkImage image, VkImageViewType imageViewType, VkFormat format, VkImageAspectFlags aspectFlags, uint32_t mipLevels, uint32_t arrayLayers) {
-	VkImageViewCreateInfo viewInfo{
-		.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-		.image = image,
-		.viewType = imageViewType,
-		.format = format,
-		.subresourceRange{
-			.aspectMask = aspectFlags,
-			.baseMipLevel = 0,
-			.levelCount = mipLevels,
-			.baseArrayLayer = 0,
-			.layerCount = arrayLayers
-		}
-	};
+Vulkan::ImageView::ImageView(const ImageView::CreateInfo& createInfo) {
+	image = createInfo.image;
+	Grindstone::GraphicsAPI::Vulkan::Image* vkImageWrapper = static_cast<GraphicsAPI::Vulkan::Image*>(createInfo.image);
 
-	VkImageView imageView;
-	if (vkCreateImageView(Vulkan::Core::Get().GetDevice(), &viewInfo, nullptr, &imageView) != VK_SUCCESS) {
-		GPRINT_FATAL(Grindstone::LogSource::GraphicsAPI, "failed to create texture image view!");
-	}
+	format = (createInfo.format == GraphicsAPI::Format::Invalid)
+				 ? vkImageWrapper->GetFormat()
+				 : createInfo.format;
 
-	return imageView;
-}
-
-Vulkan::ImageView::ImageView(Grindstone::GraphicsAPI::Image* image) {
-	Grindstone::GraphicsAPI::Vulkan::Image* vkImageWrapper = static_cast<GraphicsAPI::Vulkan::Image*>(image);
-	VkImage vkImage = vkImageWrapper->GetNativeImage();
-	VkFormat vkFormat = TranslateFormatToVulkan(vkImageWrapper->GetFormat());
 	aspect = vkImageWrapper->GetAspect();
-	mipLevels = vkImageWrapper->GetMipLevels();
-	arrayLayers = vkImageWrapper->GetArrayLayers();
+	baseMip = createInfo.baseMip;
+	baseLayer = createInfo.baseLayer;
+	mipCount = (createInfo.mipCount == ~0u)
+		? vkImageWrapper->GetMipLevels()
+		: createInfo.mipCount;
+	layerCount = (createInfo.layerCount == ~0u)
+		? vkImageWrapper->GetArrayLayers()
+		: createInfo.layerCount;
 	auto imageUsage = vkImageWrapper->GetImageUsage();
 	auto imageDimension = vkImageWrapper->GetImageDimension();
+
+	VkImage vkImage = vkImageWrapper->GetNativeImage();
+	VkFormat vkFormat = TranslateFormatToVulkan(format);
+
 	std::string imageName = "ImageView";
 	
 	if (imageUsage.Test(ImageUsageFlags::Cubemap)) {
-		if (arrayLayers > 6) {
+		if (layerCount > 6) {
 			imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_CUBE_ARRAY;
 		}
 		else {
@@ -55,7 +46,7 @@ Vulkan::ImageView::ImageView(Grindstone::GraphicsAPI::Image* image) {
 	else {
 		switch (imageDimension) {
 		case GraphicsAPI::ImageDimension::Dimension1D:
-			if (arrayLayers > 1) {
+			if (layerCount > 1) {
 				imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_1D_ARRAY;
 			}
 			else {
@@ -63,7 +54,7 @@ Vulkan::ImageView::ImageView(Grindstone::GraphicsAPI::Image* image) {
 			}
 			break;
 		case GraphicsAPI::ImageDimension::Dimension2D:
-			if (arrayLayers > 1) {
+			if (layerCount > 1) {
 				imageViewType = VkImageViewType::VK_IMAGE_VIEW_TYPE_2D_ARRAY;
 			}
 			else {
@@ -79,8 +70,65 @@ Vulkan::ImageView::ImageView(Grindstone::GraphicsAPI::Image* image) {
 		}
 	}
 
-	imageView = ::CreateImageView(vkImage, imageViewType, vkFormat, aspect, mipLevels, arrayLayers);
+	VkImageViewCreateInfo viewInfo{
+		.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+		.image = vkImage,
+		.viewType = imageViewType,
+		.format = vkFormat,
+		.subresourceRange{
+			.aspectMask = aspect,
+			.baseMipLevel = baseMip,
+			.levelCount = mipCount,
+			.baseArrayLayer = baseLayer,
+			.layerCount = layerCount
+		}
+	};
 
+	if (vkCreateImageView(Vulkan::Core::Get().GetDevice(), &viewInfo, nullptr,  &imageView) != VK_SUCCESS) {
+		GPRINT_FATAL(Grindstone::LogSource::GraphicsAPI,
+					 "failed to create texture image view!");
+	}
+
+	if (!imageName.empty()) {
+		std::string imageViewDebugName = imageName + " View";
+		Vulkan::Core& vulkanCore = Vulkan::Core::Get();
+		vulkanCore.NameObject(VK_OBJECT_TYPE_IMAGE_VIEW, imageView, imageViewDebugName.c_str());
+	} else {
+		GPRINT_WARN(LogSource::GraphicsAPI, "Unnamed image!");
+	}
+}
+
+void Grindstone::GraphicsAPI::Vulkan::ImageView::UpdateImageView() {
+	if (imageView != nullptr) {
+		VkDevice device = Vulkan::Core::Get().GetDevice();
+		vkDestroyImageView(device, imageView, nullptr);
+		imageView = nullptr;
+	}
+	
+	Grindstone::GraphicsAPI::Vulkan::Image* vkImageWrapper = static_cast<GraphicsAPI::Vulkan::Image*>(image);
+	VkImage vkImage = vkImageWrapper->GetNativeImage();
+	VkFormat vkFormat = TranslateFormatToVulkan(format);
+
+	VkImageViewCreateInfo viewInfo{
+		.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+		.image = vkImage,
+		.viewType = imageViewType,
+		.format = vkFormat,
+		.subresourceRange{
+			.aspectMask = aspect,
+			.baseMipLevel = baseMip,
+			.levelCount = mipCount,
+			.baseArrayLayer = baseLayer,
+			.layerCount = layerCount
+		}
+	};
+	
+	if (vkCreateImageView(Vulkan::Core::Get().GetDevice(), &viewInfo, nullptr,  &imageView) != VK_SUCCESS) {
+		GPRINT_FATAL(Grindstone::LogSource::GraphicsAPI,
+					 "failed to create texture image view!");
+	}
+
+	std::string imageName = "ImageView";
 	if (!imageName.empty()) {
 		std::string imageViewDebugName = imageName + " View";
 		Vulkan::Core& vulkanCore = Vulkan::Core::Get();
@@ -101,11 +149,13 @@ VkImageAspectFlags Grindstone::GraphicsAPI::Vulkan::ImageView::GetAspect() const
 Vulkan::ImageView::~ImageView() {
 	VkDevice device = Vulkan::Core::Get().GetDevice();
 	vkDestroyImageView(device, imageView, nullptr);
+	imageView = nullptr;
 }
 
 Vulkan::Image::Image(VkImage image, VkFormat format, const char* debugName) :
 	GraphicsAPI::Image(1, 1, 1, 1, 1, 1, ImageDimension::Dimension2D, TranslateFormatFromVulkan(format), ImageUsageFlags::Sampled, MemoryUsage::GPUOnly),
-	imageName(debugName) {
+	imageName(debugName),
+	aspect(GraphicsAPI::GetFormatDepthStencilType(this->format) == GraphicsAPI::FormatDepthStencilType::NotDepthStencil ? VK_IMAGE_ASPECT_COLOR_BIT : VK_IMAGE_ASPECT_DEPTH_BIT) {
 	UpdateNativeImage(image, format);
 
 	Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_IMAGE, image, imageName.c_str());

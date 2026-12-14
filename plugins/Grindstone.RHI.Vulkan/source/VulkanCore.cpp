@@ -915,8 +915,12 @@ Base::Image* Vulkan::Core::CreateImage(const Base::Image::CreateInfo& createInfo
 	return static_cast<Base::Image*>(AllocatorCore::AllocateNamed<Vulkan::Image>(createInfo.debugName ? createInfo.debugName : "Vulkan::Image", createInfo));
 }
 
-Base::ImageView* Vulkan::Core::CreateImageView(Base::Image* img) {
-	return static_cast<Base::ImageView*>(AllocatorCore::AllocateNamed<Vulkan::ImageView>("ImageView", img));
+Base::ImageView* Vulkan::Core::CreateImageView(Base::Image* image) {
+	return static_cast<Base::ImageView*>(AllocatorCore::Allocate<Vulkan::ImageView>(Base::ImageView::CreateInfo{ .image = image }));
+}
+
+Base::ImageView* Vulkan::Core::CreateImageView(const Base::ImageView::CreateInfo& createInfo) {
+	return static_cast<Base::ImageView*>(AllocatorCore::Allocate<Vulkan::ImageView>(createInfo));
 }
 
 Base::DescriptorSet* Vulkan::Core::CreateDescriptorSet(const Base::DescriptorSet::CreateInfo& ci) {

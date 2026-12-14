@@ -33,7 +33,7 @@ void Grindstone::Renderer::RenderGraph::ExecuteGraph(Grindstone::Renderer::Rende
 				};
 				frameResources.externalImages[id] = Grindstone::Renderer::TransientImageData{
 					.image = imgPair.first,
-					.imageView = imgPair.second,
+					.defaultImageView = imgPair.second,
 					.currentLayout = desc.externalInitialLayout,
 					.currentAccessFlags = desc.externalInitialAccessFlags,
 					.currentPipelineStage = desc.externalInitialPipelineStage,

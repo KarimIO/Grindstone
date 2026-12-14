@@ -216,7 +216,7 @@ void Vulkan::WindowGraphicsBinding::SubmitWindowObjects(WindowBindingDataNative&
 			std::string debugName = std::format("Swapchain Image {}", i);
 			std::string debugNameView = debugName + "View";
 			imageSet.swapChainTarget = Memory::AllocatorCore::Allocate<Vulkan::Image>(native.image, swapchainVulkanFormat, debugName.c_str());
-			imageSet.swapChainTargetView = Memory::AllocatorCore::Allocate<Vulkan::ImageView>(imageSet.swapChainTarget);
+			imageSet.swapChainTargetView = Memory::AllocatorCore::Allocate<Vulkan::ImageView>(Base::ImageView::CreateInfo{ .image = imageSet.swapChainTarget });
 		}
 		else {
 			static_cast<Vulkan::Image*>(imageSet.swapChainTarget)->UpdateNativeImage(native.image, swapchainVulkanFormat);
@@ -342,7 +342,7 @@ void Vulkan::WindowGraphicsBinding::CreateImageSets() {
 			imageDebugName.c_str()
 		);
 
-		Vulkan::ImageView* imageView = Memory::AllocatorCore::Allocate<Vulkan::ImageView>(rt);
+		Vulkan::ImageView* imageView = Memory::AllocatorCore::Allocate<Vulkan::ImageView>(Base::ImageView::CreateInfo{ .image = rt });
 		VkImageView imageViewNative = imageView->GetNativeImageView();
 		framebufferInfo.pAttachments = &imageViewNative;
 

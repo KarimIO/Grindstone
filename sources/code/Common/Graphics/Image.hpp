@@ -42,14 +42,6 @@ inline Grindstone::GraphicsAPI::ImageUsageFlags operator|(Grindstone::GraphicsAP
 }
 
 namespace Grindstone::GraphicsAPI {
-	class ImageView {
-	public:
-		virtual ~ImageView() = default;
-	protected:
-		uint32_t mipLevels;
-		uint32_t arrayLayers;
-	};
-
 	/*! Images represent pixel data. They can include a multitude of formats
 		representing red, green, blue, and alpha channels. They represent 1d,
 		2d, or 3d buffers, cubemaps, etc. These also include sampler information.
@@ -164,6 +156,28 @@ namespace Grindstone::GraphicsAPI {
 		GraphicsAPI::Format format;
 		Grindstone::Containers::BitsetFlags<GraphicsAPI::ImageUsageFlags> imageUsage;
 		GraphicsAPI::MemoryUsage memoryUsage = GraphicsAPI::MemoryUsage::GPUOnly;
+	};
 
+	class ImageView {
+		public:
+			struct CreateInfo {
+				GraphicsAPI::Image* image;
+				uint32_t baseMip = 0;
+				uint32_t mipCount = ~0u;
+				uint32_t baseLayer = 0;
+				uint32_t layerCount = ~0u;
+				GraphicsAPI::Format format = GraphicsAPI::Format::Invalid;
+			};
+
+			virtual void UpdateImageView() = 0;
+			virtual ~ImageView() = default;
+
+		protected:
+			GraphicsAPI::Image* image = nullptr;
+			GraphicsAPI::Format format; 
+			uint32_t baseMip = 0;
+			uint32_t baseLayer = 0;
+			uint32_t mipCount;
+			uint32_t layerCount;
 	};
 }

@@ -1,3 +1,4 @@
+include "$GRINDSTONE.RENDERER.DEFERRED/pipelineSets/common/matrixTransformations.gpset"
 include "$GRINDSTONE.RENDERER.DEFERRED/pipelineSets/postProcessing/gtaoImpl.gpset"
 
 shaderBlock GtaoSpatioTemporalNoise {
@@ -37,12 +38,22 @@ shaderBlock GtaoPrefilterPassInputs {
 }
 
 shaderBlock GtaoMainPassInputs {
+	requiresBlocks [
+		GsViewNormal
+	]
+
 	shaderHlsl {
 		Texture2D<lpfloat>          g_srcWorkingDepth       : register( t1, space1 );   // viewspace depth with MIPs, output by XeGTAO_PrefilterDepths16x16 and consumed by XeGTAO_MainPass
-		Texture2D<uint>             g_srcNormalmap          : register( t2, space1 );   // source normal map
+		Texture2D<lpfloat3>         g_srcNormalmap          : register( t2, space1 );   // source normal map
 		RWTexture2D<uint>           g_outWorkingAOTerm      : register( u3, space1 );   // output AO term (includes bent normals if enabled - packed as R11G11B10 scaled by AO)
 		RWTexture2D<unorm float>    g_outWorkingEdges       : register( u4, space1 );   // output depth-based edges used by the denoiser
 		// Texture2D<uint>             g_srcHilbertLUT         : register( t5, space1 );   // hilbert lookup table  (if any)
+
+		lpfloat3 LoadNormal( int2 pos )
+		{
+			return lpfloat3(normalize(g_srcNormalmap.Load(int3(pos, 0)).xyz));
+		}
+
 	}
 }
 

@@ -622,6 +622,9 @@ void EditorCamera::ResizeViewport(uint32_t width, uint32_t height) {
 		renderTarget[i]->Resize(width, height);
 		depthTarget[i]->Resize(width, height);
 
+		renderTargetView[i]->UpdateImageView();
+		depthTargetView[i]->UpdateImageView();
+
 		std::pair<GraphicsAPI::ImageView*, GraphicsAPI::Sampler*> combinedSamplerPair = { renderTargetView[i], sampler.Get() };
 		GraphicsAPI::DescriptorSet::Binding descriptorSetBinding = GraphicsAPI::DescriptorSet::Binding::CombinedImageSampler(&combinedSamplerPair);
 

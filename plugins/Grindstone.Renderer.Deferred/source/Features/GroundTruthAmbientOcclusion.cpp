@@ -43,6 +43,7 @@ struct GTAOConstants {
 	float ThinOccluderCompensation = XE_GTAO_DEFAULT_THIN_OCCLUDER_COMPENSATION;
 	float DepthMIPSamplingOffset = XE_GTAO_DEFAULT_DEPTH_MIP_SAMPLING_OFFSET;
 	int NoiseIndex = 0;	 // frameIndex % 64 if using TAA or 0 otherwise
+	glm::mat4 viewMatrix;
 };
 
 Grindstone::Renderer::ImageDescription gtaoPrefilteredDepthImageDesc{
@@ -102,6 +103,64 @@ void Grindstone::Renderer::GroundTruthAmbientOcclusion::Initialize() {
 		}
 	};
 	screenSampler = engineCore.GetGraphicsCore()->GetOrCreateSampler(screenSamplerCreateInfo);
+
+	
+	GraphicsAPI::Buffer::CreateInfo gtaoStageBufferCreateInfo{
+		.debugName = "GTAO Configuration Staging Buffer",
+		.bufferSize = sizeof(GTAOConstants),
+		.bufferUsage =
+			GraphicsAPI::BufferUsage::TransferDst |
+			GraphicsAPI::BufferUsage::TransferSrc |
+			GraphicsAPI::BufferUsage::Uniform,
+		.memoryUsage = GraphicsAPI::MemoryUsage::CPUToGPU
+	};
+	
+	GraphicsAPI::Buffer::CreateInfo gtaoBufferCreateInfo{
+		.bufferSize = sizeof(GTAOConstants),
+		.bufferUsage =
+			GraphicsAPI::BufferUsage::TransferDst |
+			GraphicsAPI::BufferUsage::TransferSrc |
+			GraphicsAPI::BufferUsage::Uniform,
+		.memoryUsage = GraphicsAPI::MemoryUsage::GPUOnly
+	};
+
+	GraphicsAPI::DescriptorSetLayout::Binding descriptorLayoutBindings{
+		.bindingId = 0u,
+		.count = 1u,
+		.type = GraphicsAPI::BindingType::UniformBuffer,
+		.stages = GraphicsAPI::ShaderStageBit::Compute
+	};
+	GraphicsAPI::DescriptorSetLayout::CreateInfo gtaoDescriptorSetLayoutCreateInfo{
+		.debugName = "GTAO Data Descriptor Set Layout",
+		.bindings = { &Grindstone::Memory::AllocatorCore::GetAllocatorState()->dynamicAllocator, &descriptorLayoutBindings, 1u }
+	};
+	descriptorSetLayout = graphicsCore->GetOrCreateDescriptorSetLayoutFromCache(gtaoDescriptorSetLayoutCreateInfo);
+
+	GraphicsAPI::DescriptorSet::Binding descriptorBindings(nullptr, GraphicsAPI::BindingType::UniformBuffer, 1u);
+
+	GraphicsAPI::DescriptorSet::CreateInfo gtaoDescriptorSetCreateInfo{
+		.layout = descriptorSetLayout.Get(),
+		.bindings = &descriptorBindings,
+		.bindingCount = 1u
+	};
+
+	gtaoDescriptorSetCreateInfo.debugName = "GTAO Staging Descriptor Set";
+	descriptorBindings.itemPtr = configurationStagingBuffer;
+	configurationStagingBuffer = graphicsCore->CreateBuffer(gtaoStageBufferCreateInfo);
+	stagingDescriptorSet = graphicsCore->CreateDescriptorSet(gtaoDescriptorSetCreateInfo);
+
+	for (size_t imageSetIndex = 0; imageSetIndex < imageSets.size(); ++imageSetIndex) {
+		ImageSet& imageSet = imageSets[imageSetIndex];
+
+		std::string dataBufferName = std::format("GTAO Configuration Buffer [{}]", imageSetIndex);
+		std::string descriptorSetName = std::format("GTAO Descriptor Set [{}]", imageSetIndex);
+		gtaoBufferCreateInfo.debugName = dataBufferName.c_str();
+		gtaoDescriptorSetCreateInfo.debugName = descriptorSetName.c_str();
+
+		imageSet.configurationBuffer = graphicsCore->CreateBuffer(gtaoBufferCreateInfo);
+		descriptorBindings.itemPtr = imageSet.configurationBuffer;
+		imageSet.descriptorSet = graphicsCore->CreateDescriptorSet(gtaoDescriptorSetCreateInfo);
+	}
 }
 
 void Grindstone::Renderer::GroundTruthAmbientOcclusion::Bind(
@@ -146,37 +205,55 @@ void Grindstone::Renderer::GroundTruthAmbientOcclusion::Bind(
 	GraphicsAPI::Sampler* sampler = this->screenSampler.Get();
 	auto depthRef = gbufferData.depthRef;
 	auto normalRef = gbufferData.normalRef;
+	auto configUbo = imageSets[context.imageIndex].configurationBuffer;
+	auto configDset = imageSets[context.imageIndex].descriptorSet;
+	const glm::mat4& proj = context.views[0].projectionMatrix;
+
+	const glm::vec2 tanHalfFov(1.0f / std::abs(proj[0][0]), 1.0f / std::abs(proj[1][1]));
+	const glm::vec2 viewportPixelSize(1.0f / context.imageSize.x, 1.0f / context.imageSize.y);
+	const glm::vec2 ndcToViewMul(tanHalfFov.x * 2.0f, tanHalfFov.y * -2.0f);
+	
+	GTAOConstants constants {
+		.ViewportSize = glm::ivec2(context.imageSize.x, context.imageSize.y),
+		.ViewportPixelSize = viewportPixelSize,
+		.DepthUnpackConsts = glm::vec2(-proj[3][2], -proj[2][2]),
+		.CameraTanHalfFOV = tanHalfFov,
+		.NDCToViewMul = ndcToViewMul,
+		.NDCToViewAdd = glm::vec2(-tanHalfFov.x, tanHalfFov.y),
+		.NDCToViewMul_x_PixelSize = ndcToViewMul * viewportPixelSize,
+		.viewMatrix = context.views[0].viewMatrix
+	};
+	configurationStagingBuffer->UploadData(&constants);
 	
 	auto prefilteredDepthChainRef  = renderGraphBuilder.CreateComputePass<RenderGraphBuilderResourceRef>(
 		"GTAO - Prefilter",
 		[depthRef, sampler, size](ComputeRenderGraphBuilderPass<RenderGraphBuilderResourceRef>& pass) -> RenderGraphBuilderResourceRef {
 			pass.ReadExternalSampler(sampler);
-			auto outputRef = pass.WriteStorageImage(gtaoPrefilteredDepthImageDesc);
+			pass.ReadSampledImage(depthRef);
+			auto outputRef = pass.WriteStorageImage(gtaoPrefilteredDepthImageDesc, {.baseMip = 0, .mipCount = 1});
+			pass.ReadWriteStorageImage(outputRef, {.baseMip = 1, .mipCount = 1});
+			pass.ReadWriteStorageImage(outputRef, {.baseMip = 2, .mipCount = 1});
+			pass.ReadWriteStorageImage(outputRef, {.baseMip = 3, .mipCount = 1});
+			pass.ReadWriteStorageImage(outputRef, {.baseMip = 4, .mipCount = 1});
 
 			return outputRef;
 		},
-		[size, prefilterPipeline, prefilterPipelineLayout](
+		[size, configurationStagingBuffer=this->configurationStagingBuffer, configUbo, configDset, prefilterPipeline, prefilterPipelineLayout](
 			RenderGraphContext& cxt,
 			const RenderGraphFrameResources& frameResources,
 			RenderGraphBuilderResourceRef& ref
 		) {
 			Grindstone::GraphicsAPI::CommandBuffer* cmd = cxt.commandBuffer;
+			cmd->CopyBufferRegion(configurationStagingBuffer, configUbo);
 
 			auto img = frameResources.images.find(ref.GetResourceIndex());
 			GS_ASSERT(img != frameResources.images.end());
-
-			Grindstone::GraphicsAPI::DescriptorSet::Binding readWrite()
-
-			img->second->image->GetImageView(0);
-			img->second->image->GetImageView(1);
-			img->second->image->GetImageView(2);
-			img->second->image->GetImageView(3);
-			img->second->image->GetImageView(4);
 
 			uint32_t groupCountX = (size.x + 15) / 16;
 			uint32_t groupCountY = (size.y + 15) / 16;
 
 			cmd->BindComputePipeline(prefilterPipeline);
+			cmd->BindComputeDescriptorSet(prefilterPipelineLayout, &configDset, 0u, 1u);
 			cmd->DispatchCompute(groupCountX, groupCountY, 1u);
 		}
 	);
@@ -200,7 +277,7 @@ void Grindstone::Renderer::GroundTruthAmbientOcclusion::Bind(
 				.edgesRef = edgeRef
 			};
 		},
-		[size, mainPipeline, mainPipelineLayout](
+		[size, configDset, mainPipeline, mainPipelineLayout](
 			RenderGraphContext& cxt,
 			const RenderGraphFrameResources& frameResources,
 			MainOutputs& outputs
@@ -211,6 +288,7 @@ void Grindstone::Renderer::GroundTruthAmbientOcclusion::Bind(
 			uint32_t groupCountY = (size.y + 7) / 8;
 
 			cmd->BindComputePipeline(mainPipeline);
+			cmd->BindComputeDescriptorSet(mainPipelineLayout, &configDset, 0u, 1u);
 			cmd->DispatchCompute(groupCountX, groupCountY, 1u);
 		}
 	);
@@ -225,7 +303,7 @@ void Grindstone::Renderer::GroundTruthAmbientOcclusion::Bind(
 
 			return outputRef;
 		},
-		[size, denoisePipeline, denoisePipelineLayout](
+			[size, configDset, denoisePipeline, denoisePipelineLayout](
 			RenderGraphContext& cxt,
 			const RenderGraphFrameResources& frameResources,
 			RenderGraphBuilderResourceRef& ref
@@ -233,9 +311,10 @@ void Grindstone::Renderer::GroundTruthAmbientOcclusion::Bind(
 			Grindstone::GraphicsAPI::CommandBuffer* cmd = cxt.commandBuffer;
 
 			uint32_t groupCountX = (size.x + 15) / 16;
-			uint32_t groupCountY = (size.y + 15) / 16;
+			uint32_t groupCountY = (size.y + 7) / 8;
 
 			cmd->BindComputePipeline(denoisePipeline);
+			cmd->BindComputeDescriptorSet(denoisePipelineLayout, &configDset, 0u, 1u);
 			cmd->DispatchCompute(groupCountX, groupCountY, 1u);
 		}
 	);

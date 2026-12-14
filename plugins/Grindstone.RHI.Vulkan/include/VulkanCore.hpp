@@ -115,6 +115,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		virtual GraphicsAPI::Sampler* CreateSampler(const GraphicsAPI::Sampler::CreateInfo& ci) override;
 		virtual GraphicsAPI::Image* CreateImage(const GraphicsAPI::Image::CreateInfo& ci) override;
 		virtual GraphicsAPI::ImageView* CreateImageView(GraphicsAPI::Image* image) override;
+		virtual GraphicsAPI::ImageView* CreateImageView(const GraphicsAPI::ImageView::CreateInfo& createInfo) override;
 		virtual GraphicsAPI::DescriptorSet* CreateDescriptorSet(const GraphicsAPI::DescriptorSet::CreateInfo& ci) override;
 		virtual GraphicsAPI::DescriptorSetLayout* CreateDescriptorSetLayout(const GraphicsAPI::DescriptorSetLayout::CreateInfo& ci) override;
 		

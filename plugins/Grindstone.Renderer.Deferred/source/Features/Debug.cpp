@@ -122,7 +122,7 @@ void Grindstone::Renderer::Debug::Bind(
 				renderPass.ReadSampledImage(gbufferData.albedoRef);
 				renderPass.ReadSampledImage(gbufferData.normalRef);
 				renderPass.ReadSampledImage(gbufferData.specularRoughnessRef);
-				renderPass.ReadSampledImage(ambientOcclusionRef);
+				renderPass.ReadSampledImage(ambientOcclusionRef, { .format = GraphicsAPI::Format::R8_UNORM });
 				Grindstone::Renderer::RenderGraphBuilderResourceRef debugOutputRef = renderPass.WriteColorAttachment(outputRef, Grindstone::GraphicsAPI::LoadOp::DontCare, Grindstone::GraphicsAPI::ClearColor(0.0f, 0.0f, 0.0f, 1.0f));
 
 				return debugOutputRef;

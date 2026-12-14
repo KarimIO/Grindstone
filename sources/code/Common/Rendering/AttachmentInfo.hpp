@@ -193,9 +193,30 @@ namespace Grindstone::Renderer {
 GS_ENUM_FLAGS_FUNCS(Grindstone::Renderer::RenderGraphImageUsage)
 
 namespace Grindstone::Renderer {
+	class ImageViewDescription {
+	public:
+		uint32_t baseMip = 0;
+		uint32_t mipCount = ~0u;  // ~0u = all remaining
+		uint32_t baseLayer = 0;
+		uint32_t layerCount = ~0u;
+		GraphicsAPI::Format format =
+			GraphicsAPI::Format::Invalid;  // Undefined = image's native format
+
+		bool operator==(const ImageViewDescription& other) const {
+			return
+				baseMip == other.baseMip &&
+				mipCount == other.mipCount &&
+				baseLayer == other.baseLayer &&
+				layerCount == other.layerCount &&
+				format == other.format;
+		}
+	};
+
+
 	struct PassImageDesc {
 		RenderGraphBuilderResourceRef	ref;
 		RenderGraphImageUsage			usage;
+		ImageViewDescription			viewDesc;
 
 		struct AttachmentMeta {
 			Grindstone::GraphicsAPI::LoadOp			loadOp;

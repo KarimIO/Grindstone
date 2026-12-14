@@ -1,20 +1,17 @@
 #pragma once
 
-#include <vector>
-#include <string>
 #include <map>
 #include <stdint.h>
+#include <string>
+#include <vector>
 
-#include <Common/HashedString.hpp>
-#include <Common/Rect.hpp>
-#include <Common/Graphics/Formats.hpp>
 #include <Common/Graphics/Buffer.hpp>
-#include <Common/Graphics/Image.hpp>
 #include <Common/Graphics/CommandBuffer.hpp>
+#include <Common/Graphics/Formats.hpp>
+#include <Common/Graphics/Image.hpp>
 
 #include "AttachmentInfo.hpp"
 #include "BufferInfo.hpp"
-#include "GpuPassType.hpp"
 
 namespace Grindstone::GraphicsAPI {
 	class CommandBuffer;
@@ -65,20 +62,20 @@ namespace Grindstone::Renderer {
 
 	struct TransientImageData {
 		GraphicsAPI::Image* image;
-		GraphicsAPI::ImageView* imageView;
+		GraphicsAPI::ImageView* defaultImageView;
 		GraphicsAPI::ImageLayout currentLayout;
 		GraphicsAPI::AccessFlags currentAccessFlags;
 		Grindstone::GraphicsAPI::PipelineStageBit currentPipelineStage;
+
+		std::vector<std::pair<ImageViewDescription, GraphicsAPI::ImageView*>> extraViews;
+
+		GraphicsAPI::ImageView* GetOrCreateView(const ImageViewDescription& desc);
+		void DestroyExtraViews();
 	};
 
 	struct TransientBufferData {
 		GraphicsAPI::Buffer* buffer;
 		GraphicsAPI::AccessFlags currentAccessFlags;
-	};
-
-	union TransientResourceUnion {
-		TransientImageData image;
-		TransientBufferData buffer;
 	};
 }
 

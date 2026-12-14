@@ -86,7 +86,8 @@ namespace Grindstone::GraphicsAPI {
 		virtual GraphicsAPI::Buffer* CreateBuffer(const Buffer::CreateInfo& ci) = 0;
 		virtual GraphicsAPI::Sampler* CreateSampler(const Sampler::CreateInfo& createInfo) = 0;
 		virtual GraphicsAPI::Image* CreateImage(const Image::CreateInfo& createInfo) = 0;
-		virtual GraphicsAPI::ImageView* CreateImageView(Image* image) = 0;
+		virtual GraphicsAPI::ImageView* CreateImageView(GraphicsAPI::Image* image) = 0;
+		virtual GraphicsAPI::ImageView* CreateImageView(const GraphicsAPI::ImageView::CreateInfo& createInfo) = 0;
 		virtual GraphicsAPI::DescriptorSet* CreateDescriptorSet(const DescriptorSet::CreateInfo& ci) = 0;
 		virtual GraphicsAPI::DescriptorSetLayout* CreateDescriptorSetLayout(const DescriptorSetLayout::CreateInfo& ci) = 0;
 

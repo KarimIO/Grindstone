@@ -167,7 +167,7 @@ void Grindstone::Renderer::ScreenSpaceReflections::Bind(
 			pass.ReadSampledImage(gbufferData.depthRef);
 			pass.ReadSampledImage(gbufferData.normalRef);
 			pass.ReadSampledImage(gbufferData.specularRoughnessRef);
-			pass.ReadSampledImage(ambientOcclusionRef);
+			pass.ReadSampledImage(ambientOcclusionRef, { .format = GraphicsAPI::Format::R8_UNORM });
 
 			return outputRef;
 		},

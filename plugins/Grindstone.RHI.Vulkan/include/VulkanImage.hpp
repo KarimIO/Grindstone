@@ -7,9 +7,10 @@
 namespace Grindstone::GraphicsAPI::Vulkan {
 	class ImageView : public Grindstone::GraphicsAPI::ImageView {
 	public:
-		ImageView(Grindstone::GraphicsAPI::Image* image);
+		ImageView(const ImageView::CreateInfo& createInfo);
 		virtual ~ImageView();
 
+		virtual void UpdateImageView() override;
 		virtual VkImageView GetNativeImageView() const;
 		VkImageAspectFlags GetAspect() const;
 

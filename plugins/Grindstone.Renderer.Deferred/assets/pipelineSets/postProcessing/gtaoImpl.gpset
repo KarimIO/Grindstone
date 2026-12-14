@@ -58,9 +58,10 @@ struct GTAOConstants
 	float                   ThinOccluderCompensation;
 	float                   DepthMIPSamplingOffset;
 	int                     NoiseIndex;                         // frameIndex % 64 if using TAA or 0 otherwise
+	Matrix4x4				viewMatrix;							// Added for Grindstone
 };
 
-cbuffer GTAOConstantBuffer                      : register( b0 )
+cbuffer GTAOConstantBuffer                      : register( b0, space0 )
 {
     GTAOConstants               g_GTAOConsts;
 }
@@ -143,11 +144,6 @@ inline uint HilbertIndex( uint posX, uint posY )
 	typedef float4          lpfloat4;
 	typedef float3x3        lpfloat3x3;
 #endif
-
-lpfloat3 LoadNormal( int2 pos )
-{
-    return lpfloat3(pos.x, pos.y, 0);
-}
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

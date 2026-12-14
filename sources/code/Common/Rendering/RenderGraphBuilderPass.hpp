@@ -35,7 +35,7 @@ namespace Grindstone::Renderer {
 	class PipelineRenderGraphBuilderPass : public RenderGraphBuilderPass {
 	public:
 		void ReadExternalSampler(Grindstone::GraphicsAPI::Sampler* sampler);
-		void ReadSampledImage(RenderGraphBuilderResourceRef inputHandle);
+		void ReadSampledImage(RenderGraphBuilderResourceRef inputHandle, ImageViewDescription viewDesc = {});
 		void ReadBuffer(RenderGraphBuilderResourceRef inputHandle);
 		RenderGraphBuilderResourceRef ReadWriteBuffer(RenderGraphBuilderResourceRef inputHandle);
 		RenderGraphBuilderResourceRef WriteBuffer(BufferDescription resource);
@@ -95,9 +95,9 @@ namespace Grindstone::Renderer {
 	class ComputeRenderGraphBuilderPassBase : public PipelineRenderGraphBuilderPass {
 	public:
 
-		void ReadStorageImage(RenderGraphBuilderResourceRef inputHandle);
-		RenderGraphBuilderResourceRef ReadWriteStorageImage(RenderGraphBuilderResourceRef inputHandle);
-		RenderGraphBuilderResourceRef WriteStorageImage(ImageDescription resource);
+		void ReadStorageImage(RenderGraphBuilderResourceRef inputHandle, ImageViewDescription viewDesc = {});
+		RenderGraphBuilderResourceRef ReadWriteStorageImage(RenderGraphBuilderResourceRef inputHandle, ImageViewDescription viewDesc = {});
+		RenderGraphBuilderResourceRef WriteStorageImage(ImageDescription resource, ImageViewDescription viewDesc = {});
 
 	};
 

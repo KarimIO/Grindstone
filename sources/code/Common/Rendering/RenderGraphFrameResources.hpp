@@ -39,15 +39,15 @@ namespace Grindstone::Renderer {
 			return it->second->image;
 		}
 		
-		Grindstone::GraphicsAPI::ImageView* GetImageView(Grindstone::Renderer::ResourceId id) {
+		Grindstone::GraphicsAPI::ImageView* GetImageView(Grindstone::Renderer::ResourceId id, ImageViewDescription imageViewDesc = {}) {
 			auto externalIt = externalImages.find(id);
 			if (externalIt != externalImages.end()) {
-				return externalIt->second.imageView;
+				return externalIt->second.defaultImageView;
 			}
 
 			auto it = images.find(id);
 			GS_ASSERT(it != images.end());
-			return it->second->imageView;
+			return it->second->GetOrCreateView(imageViewDesc);
 		}
 
 		Grindstone::GraphicsAPI::Buffer* GetBuffer(Grindstone::Renderer::ResourceId id) {

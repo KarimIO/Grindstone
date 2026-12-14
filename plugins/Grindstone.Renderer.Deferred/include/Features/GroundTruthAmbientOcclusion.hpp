@@ -18,10 +18,8 @@ namespace Grindstone::Renderer {
 		) override;
 
 		struct ImageSet {
-			// Grindstone::GraphicsAPI::DescriptorSet* descriptorSets{};
-			// std::array<Grindstone::GraphicsAPI::Buffer*, BLOOM_STAGE_COUNT> gtaoStageBuffers{};
-			// Grindstone::GraphicsAPI::Buffer* gtaoDataBuffer{};
-			// Grindstone::Math::Uint2 size;
+			Grindstone::GraphicsAPI::Buffer* configurationBuffer = nullptr;
+			Grindstone::GraphicsAPI::DescriptorSet* descriptorSet = nullptr;
 		};
 
 	private:
@@ -35,6 +33,10 @@ namespace Grindstone::Renderer {
 		Grindstone::AssetReference<Grindstone::ComputePipelineAsset> mainPipelineSet;
 		Grindstone::AssetReference<Grindstone::ComputePipelineAsset> denoisePipelineSet;
 		Grindstone::GraphicsAPI::SamplerRef screenSampler;
+
+		Grindstone::GraphicsAPI::Buffer* configurationStagingBuffer = nullptr;
+		Grindstone::GraphicsAPI::DescriptorSet* stagingDescriptorSet = nullptr;
+		Grindstone::GraphicsAPI::DescriptorSetLayoutRef descriptorSetLayout;
 
 		std::array<ImageSet, 3> imageSets;
 	};

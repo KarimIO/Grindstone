@@ -1,7 +1,20 @@
-#include <EngineCore/EngineCore.hpp>
-#include <Common/Graphics/Core.hpp>
+#include <glm/detail/type_vec2.hpp>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+#include <Common/Assert.hpp>
+#include <Common/Containers/ResourceCache.hpp>
+#include <Common/Graphics/Buffer.hpp>
+#include <Common/Graphics/CommandBuffer.hpp>
+#include <Common/Graphics/DescriptorSet.hpp>
+#include <Common/Graphics/DescriptorSetLayout.hpp>
+#include <Common/Graphics/Formats.hpp>
+#include <Common/Graphics/Image.hpp>
+#include <Common/Rect.hpp>
 #include <Common/Rendering/RenderGraphPass.hpp>
-#include <Containers/DynamicArray.hpp>
+#include <EngineCore/EngineCore.hpp>
 
 using namespace Grindstone::Renderer;
 
@@ -164,91 +177,137 @@ void Grindstone::Renderer::PipelineRenderGraphPass::RealizeResources(
 ) {
 	std::string passDescriptorSetName = name + " Pass Descriptor Set";
 	std::string passDescriptorSetLayoutName = passDescriptorSetName + " Layout";
+	
+	const Grindstone::GraphicsAPI::ShaderStageBit stages = (type == GpuPassType::Compute)
+		? Grindstone::GraphicsAPI::ShaderStageBit::Compute
+		: Grindstone::GraphicsAPI::ShaderStageBit::AllGraphics;
 
 	std::vector<Grindstone::GraphicsAPI::DescriptorSetLayout::Binding> layoutBindings;
 	std::vector<Grindstone::GraphicsAPI::DescriptorSet::Binding> bindings;
 	uint32_t currentBinding = 0;
 
-	for (uint32_t i = 0; i < static_cast<uint32_t>(samplers.size()); ++i) {
-		Grindstone::GraphicsAPI::Sampler* sampler = samplers[i];
-
+	for (Grindstone::GraphicsAPI::Sampler* sampler : samplers) {
 		layoutBindings.emplace_back(
 			GraphicsAPI::DescriptorSetLayout::Binding{
 				.bindingId = currentBinding++,
 				.count = 1,
 				.type = Grindstone::GraphicsAPI::BindingType::Sampler,
-				.stages = (type == GpuPassType::Compute
-						? Grindstone::GraphicsAPI::ShaderStageBit::Compute
-						: Grindstone::GraphicsAPI::ShaderStageBit::AllGraphics)
+				.stages = stages
 			}
 		);
 		bindings.emplace_back(GraphicsAPI::DescriptorSet::Binding::Sampler(sampler));
 	}
 
-	for (uint32_t i = 0; i < static_cast<uint32_t>(imageDescs.size()); ++i) {
-		const Grindstone::Renderer::PassImageDesc& imageDesc = imageDescs[i];
-		ResourceId imageRef = imageDesc.ref.GetResourceIndex();
-		Grindstone::GraphicsAPI::Image* image = frameResources.GetImage(imageRef);
-		Grindstone::GraphicsAPI::ImageView* imageView = frameResources.GetImageView(imageRef);
+	/*
+	struct BoundView {
+		ResourceId id;
+		ImageViewDescription viewDesc;
+		Grindstone::GraphicsAPI::BindingType type;
+	};
+	std::vector<BoundView> boundViews;
+	*/
 
-		if (imageDesc.IsShaderInput()) {
-			Grindstone::GraphicsAPI::BindingType bindingType;
+	std::vector<std::pair<ResourceId, RenderGraphImageUsage>> resourceUsages;
 
-			if (Any(imageDesc.usage & RenderGraphImageUsage::Sampled)) {
-				bindingType = Grindstone::GraphicsAPI::BindingType::SampledImage;
-				bindings.emplace_back(GraphicsAPI::DescriptorSet::Binding::SampledImage(imageView));
-			}
-			else if (Any(imageDesc.usage & RenderGraphImageUsage::Storage)) {
-				bindingType = Grindstone::GraphicsAPI::BindingType::StorageImage;
-				bindings.emplace_back(GraphicsAPI::DescriptorSet::Binding::StorageImage(imageView));
-			}
-			else {
-				GS_ASSERT("Invalid image description type.");
-			}
+	for (const Grindstone::Renderer::PassImageDesc& imageDesc : imageDescs) {
+		const ResourceId imageRef = imageDesc.ref.GetResourceIndex();
 
-			layoutBindings.emplace_back(
-				GraphicsAPI::DescriptorSetLayout::Binding{
-					.bindingId = currentBinding++,
-					.count = 1,
-					.type = bindingType,
-					.stages = (type == GpuPassType::Compute
-						? Grindstone::GraphicsAPI::ShaderStageBit::Compute
-						: Grindstone::GraphicsAPI::ShaderStageBit::AllGraphics)
-				}
-			);
+		// Accumulate usage per resource (used for barriers below)
+		auto usageIt = std::find_if(
+			resourceUsages.begin(), resourceUsages.end(),
+			[imageRef](const auto& p) { return p.first == imageRef; });
+		if (usageIt == resourceUsages.end()) {
+			resourceUsages.emplace_back(imageRef, imageDesc.usage);
+		} else {
+			usageIt->second = usageIt->second | imageDesc.usage;
 		}
+
+		Grindstone::GraphicsAPI::Image* image = frameResources.GetImage(imageRef);
+
+		if (!imageDesc.IsShaderInput()) {
+			continue;
+		}
+
+		Grindstone::GraphicsAPI::BindingType bindingType;
+
+		if (Any(imageDesc.usage & RenderGraphImageUsage::Sampled)) {
+			bindingType = Grindstone::GraphicsAPI::BindingType::SampledImage;
+		}
+		else if (Any(imageDesc.usage & RenderGraphImageUsage::Storage)) {
+			bindingType = Grindstone::GraphicsAPI::BindingType::StorageImage;
+		}
+		else {
+			GS_ASSERT("Invalid image description type.");
+		}
+
+		/*
+		const bool alreadyBound = std::any_of(
+			boundViews.begin(), boundViews.end(),
+			[&](const BoundView& b) {
+				return b.id == imageRef && b.type == bindingType && b.viewDesc == imageDesc.viewDesc;
+			}
+		);
+		if (alreadyBound) {
+			continue;
+		}
+		boundViews.push_back({ imageRef, imageDesc.viewDesc, bindingType });
+		*/
+
+		Grindstone::GraphicsAPI::ImageView* imageView = frameResources.GetImageView(imageRef, imageDesc.viewDesc);
+			
+		if (bindingType == Grindstone::GraphicsAPI::BindingType::SampledImage) {
+			bindings.emplace_back(GraphicsAPI::DescriptorSet::Binding::SampledImage(imageView));
+		}
+		else {
+			bindings.emplace_back(GraphicsAPI::DescriptorSet::Binding::StorageImage(imageView));
+		}
+
+		layoutBindings.emplace_back(
+			GraphicsAPI::DescriptorSetLayout::Binding{
+				.bindingId = currentBinding++,
+				.count = 1,
+				.type = bindingType,
+				.stages = stages
+			}
+		);
+	}
+
+	// Barriers: one per resource, covering the whole image
+	for (const auto& [imageRef, usage] : resourceUsages) {
+		Grindstone::GraphicsAPI::Image* image =
+			frameResources.GetImage(imageRef);
 
 		auto [prevLayout, prevAccessFlags, prevPipelineStage] = frameResources.GetLayout(imageRef);
-		auto [newStageMask, newAccessMask, newImageLayout] = DeriveImageSyncInfo(imageDesc.usage);
-
+		auto [newStageMask, newAccessMask, newImageLayout] = DeriveImageSyncInfo(usage);
 
 		if (
-			prevLayout != newImageLayout ||
-			prevAccessFlags != newAccessMask ||
-			prevPipelineStage != newStageMask
+			prevLayout == newImageLayout &&
+			prevAccessFlags == newAccessMask &&
+			prevPipelineStage == newStageMask
 		) {
-			Grindstone::GraphicsAPI::ImageAspectBits imageAspect = Any(GraphicsAPI::GetFormatDepthStencilType(image->GetFormat()) & GraphicsAPI::FormatDepthStencilType::Depth)
-				? Grindstone::GraphicsAPI::ImageAspectBits::Depth
-				: Grindstone::GraphicsAPI::ImageAspectBits::Color;
-
-			Grindstone::GraphicsAPI::ImageBarrier imageBarrier{
-				.image = image,
-				.srcStageMask = prevPipelineStage,
-				.dstStageMask = newStageMask,
-				.oldLayout = prevLayout,
-				.newLayout = newImageLayout,
-				.srcAccess = prevAccessFlags,
-				.dstAccess = newAccessMask,
-				.imageAspect = imageAspect,
-				.baseMipLevel = 0,
-				.levelCount = 1,
-				.baseArrayLayer = 0,
-				.layerCount = 1
-			};
-
-			frameResources.SetLayout(imageRef, newImageLayout, newAccessMask, newStageMask);
-			imageBarriers.emplace_back(imageBarrier);
+			continue;
 		}
+
+		Grindstone::GraphicsAPI::ImageAspectBits imageAspect = Any(GraphicsAPI::GetFormatDepthStencilType(image->GetFormat()) & GraphicsAPI::FormatDepthStencilType::Depth)
+			? Grindstone::GraphicsAPI::ImageAspectBits::Depth
+			: Grindstone::GraphicsAPI::ImageAspectBits::Color;
+
+		imageBarriers.emplace_back(Grindstone::GraphicsAPI::ImageBarrier{
+			.image = image,
+			.srcStageMask = prevPipelineStage,
+			.dstStageMask = newStageMask,
+			.oldLayout = prevLayout,
+			.newLayout = newImageLayout,
+			.srcAccess = prevAccessFlags,
+			.dstAccess = newAccessMask,
+			.imageAspect = imageAspect,
+			.baseMipLevel = 0,
+			.levelCount = image->GetMipLevels(),
+			.baseArrayLayer = 0,
+			.layerCount = image->GetArrayLayers()
+		});
+
+		frameResources.SetLayout(imageRef, newImageLayout, newAccessMask, newStageMask);
 	}
 
 	for (const Grindstone::Renderer::PassBufferDesc& bufferDesc : bufferDescs) {
