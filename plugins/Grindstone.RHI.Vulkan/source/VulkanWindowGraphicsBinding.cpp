@@ -220,6 +220,7 @@ void Vulkan::WindowGraphicsBinding::SubmitWindowObjects(WindowBindingDataNative&
 		}
 		else {
 			static_cast<Vulkan::Image*>(imageSet.swapChainTarget)->UpdateNativeImage(native.image, swapchainVulkanFormat);
+			imageSet.swapChainTargetView->UpdateImageView();
 		}
 	}
 }
