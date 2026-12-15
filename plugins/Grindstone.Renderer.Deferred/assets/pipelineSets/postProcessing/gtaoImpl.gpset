@@ -24,6 +24,8 @@ shaderBlock GtaoCode {
 RWTexture2D<float4>         g_outputDbgImage    : register( u2 );
 #endif
 
+#define XE_GTAO_COMPUTE_BENT_NORMALS
+
 #define Matrix4x4       float4x4
 #define Vector3         float3
 #define Vector2         float2

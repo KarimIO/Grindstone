@@ -126,7 +126,7 @@ void Renderer::Lighting::Bind(
 			renderPass.ReadSampledImage(gbufferData.normalRef);
 			renderPass.ReadSampledImage(gbufferData.specularRoughnessRef);
 			renderPass.ReadSampledImage(shadowAtlasRef);
-			renderPass.ReadSampledImage(ambientOcclusionRef, { .format = GraphicsAPI::Format::R8_UNORM });
+			renderPass.ReadSampledImage(ambientOcclusionRef);
 			RenderGraphBuilderResourceRef litImgRef = renderPass.WriteColorAttachment(attachmentlighting, GraphicsAPI::LoadOp::Clear, GraphicsAPI::ClearColor(0.0f, 0.0f, 0.0f, 1.0f));
 
 			return litImgRef;

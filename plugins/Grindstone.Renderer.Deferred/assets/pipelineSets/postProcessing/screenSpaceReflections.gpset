@@ -1,3 +1,4 @@
+include "$GRINDSTONE.RENDERER.DEFERRED/pipelineSets/common/bentNormals.gpset"
 include "$GRINDSTONE.RENDERER.DEFERRED/pipelineSets/common/matrixTransformations.gpset"
 include "$GRINDSTONE.RENDERER.DEFERRED/pipelineSets/common/rendererUniform.gpset"
 
@@ -10,6 +11,7 @@ computeSet "Screen-Space Reflections" {
 		GsComputeViewSpacePosition,
 		GsViewSpaceToScreenSpace,
 		GsRendererUniform,
+		GsBentNormals,
 		GsComputeWorldSpacePosition
 	]
 
@@ -20,7 +22,7 @@ computeSet "Screen-Space Reflections" {
 		Texture2D<float4> gbufferDepth : register(t3, space1);
 		Texture2D<float4> gbufferNormal : register(t4, space1);
 		Texture2D<float4> gbufferSpecularRoughness : register(t5, space1);
-		Texture2D<float4> ambientOcclusionImage : register(t6, space1);
+		Texture2D<uint> ambientOcclusionImage : register(t6, space1);
 
 		Texture2D<float4> brdfLUT : register(t0, space2);
 		TextureCube<float4> environmentMap : register(t1, space2);
@@ -33,6 +35,50 @@ computeSet "Screen-Space Reflections" {
 
 		static const float maxDistance = 15.0;
 		static const int maxSteps = 96;
+
+		float GetSpecularOcclusionUsingBentNormal(half3 reflectionDirection, float3 bentNormal, float occlusion, float roughness) {
+			const float LOG10_OVER_LOG2 = 3.32192809488737f;
+			const float TWO_PI = 6.283185307179f;
+
+			// Clamp to 0.01 to avoid edge cases
+			roughness = max(roughness, 0.01f);
+
+			// Get unoccluded half-angle cone from AO, assuming occlusion is cosine weighted
+			float cosUnoccludedConeAngle = sqrt(1.0f - occlusion);
+			float angleUnoccludedCone = acos(cosUnoccludedConeAngle);
+
+			// Approximate specular lobe cone derived from half-angle roughness
+			float cosSpecularConeAngle = exp2(-LOG10_OVER_LOG2 * (roughness * roughness));
+			float angleSpecularCone = acos(cosSpecularConeAngle);
+
+			// Angle between bent normal and reflection direction
+			float cosBentNormalToReflection = dot(bentNormal, reflectionDirection);
+			float angleBentNormalToReflection = acos(cosBentNormalToReflection);
+			
+			float intersectedArea = 0.0f;
+
+			if (angleBentNormalToReflection <= max(angleUnoccludedCone, angleSpecularCone) - min(angleUnoccludedCone, angleSpecularCone))
+			{
+				// One cap is completely inside the other
+				intersectedArea = TWO_PI - TWO_PI * max(cosUnoccludedConeAngle, cosSpecularConeAngle);
+			}
+			else if (angleBentNormalToReflection >= angleUnoccludedCone + angleSpecularCone)
+			{
+				// No intersection
+				intersectedArea = 0.0f;
+			}
+			else
+			{
+				// Partial overlap
+				float angleDifference = abs(angleUnoccludedCone - angleSpecularCone);
+				float blendRange = angleUnoccludedCone + angleSpecularCone - angleDifference;
+				float blendFactor = 1.0f - saturate((angleBentNormalToReflection - angleDifference) / max(blendRange, 0.0001f));
+				intersectedArea = smoothstep(0.0f, 1.0f, blendFactor);
+				intersectedArea *= TWO_PI - TWO_PI * max(cosUnoccludedConeAngle, cosSpecularConeAngle);
+			}
+
+			return intersectedArea / (TWO_PI * (1.0f - cosSpecularConeAngle));
+		}
 
 		void BinarySearchRefinement(float3 previousRayPos, float3 rayPos, out float2 hitUv, out float3 hitPos) {
 			for (int j = 0; j < 6; ++j) {
@@ -120,8 +166,7 @@ computeSet "Screen-Space Reflections" {
 			return f0 + (f90 - f0) * pow(clamp(1 - VH, 0.0f, 1.0f), 5.0f);
 		}
 
-		float3 EvaluateEnvironmentMap(float2 texCoords, float depth, float3 eyeDir, float3 normalWorldSpace, float perceptualRoughness) {
-			const float3 reflectRayWorld = reflect(-eyeDir, normalWorldSpace);
+		float3 EvaluateEnvironmentMap(float2 texCoords, float depth, float3 reflectRayWorld, float perceptualRoughness) {
 			static const float MAX_REFLECTION_LOD = 4.0;
 			uint width, height, mipLevelCount;
 			environmentMap.GetDimensions(0, width, height, mipLevelCount);
@@ -173,10 +218,13 @@ computeSet "Screen-Space Reflections" {
 			const float3 specular = specRough.rgb;
 			const float roughness = specRough.a * specRough.a;
 
-			const float3 environmentMapReflection = EvaluateEnvironmentMap(texCoords, depth, eyeDir, normalWorldSpace, roughness);
+			const float3 reflectRayWorld = reflect(-eyeDir, normalWorldSpace);
+			const float3 environmentMapReflection = EvaluateEnvironmentMap(texCoords, depth, reflectRayWorld, roughness);
 			const float4 ssrReflection = EvaluateSSR(texCoords, depth, roughness, mipCount);
 			const float3 specularBRDF = CalculateSpecularBRDF(specular, roughness, eyeDir, normalWorldSpace);
-			const float ambientOcclusion = ambientOcclusionImage.Sample(defaultSampler, texCoords).r;
+			const float4 bentNormals = GetViewSpaceBentNormals(ambientOcclusionImage, dispatchThreadID.xy);
+			const float ambientOcclusion = GetSpecularOcclusionUsingBentNormal(reflectRayWorld, bentNormals.xyz, bentNormals.a, roughness);
+			
 
 			const float ssrWeightMaxDecreaseDueToRoughness = 0.5f;
 			const float ssrWeightDecreaseDueToRoughness = saturate(1.0 - roughness * ssrWeightMaxDecreaseDueToRoughness);

@@ -59,7 +59,7 @@ Grindstone::Renderer::ImageDescription gtaoPrefilteredDepthImageDesc{
 Grindstone::Renderer::ImageDescription gtaoAmbientImageDesc{
 	.name = "GTAO Ambient Occlusion Image",
 	.size = MetaSize2D::Viewport(),
-	.format = Grindstone::GraphicsAPI::Format::R8_UINT,
+	.format = Grindstone::GraphicsAPI::Format::R32_UINT ,
 	.imageUsage =
 		Grindstone::GraphicsAPI::ImageUsageFlags::Sampled |
 		Grindstone::GraphicsAPI::ImageUsageFlags::Storage
@@ -77,7 +77,7 @@ Grindstone::Renderer::ImageDescription gtaoEdgesImageDesc{
 Grindstone::Renderer::ImageDescription gtaodDenoisedImageDesc{
 	.name = "GTAO Denoised Image",
 	.size = MetaSize2D::Viewport(),
-	.format = Grindstone::GraphicsAPI::Format::R8_UINT,
+	.format = Grindstone::GraphicsAPI::Format::R32_UINT,
 	.imageUsage =
 		Grindstone::GraphicsAPI::ImageUsageFlags::Sampled |
 		Grindstone::GraphicsAPI::ImageUsageFlags::Storage

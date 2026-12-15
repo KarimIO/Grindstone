@@ -1,3 +1,4 @@
+include "$GRINDSTONE.RENDERER.DEFERRED/pipelineSets/common/bentNormals.gpset"
 include "$GRINDSTONE.RENDERER.DEFERRED/pipelineSets/deferredPipeline/lightingTemplate.gpset"
 
 pipelineSet "Ambient Image Based Lighting" inherits "DeferredLighting" {
@@ -11,6 +12,8 @@ pipelineSet "Ambient Image Based Lighting" inherits "DeferredLighting" {
 				CommonConstants,
 				GsRendererUniform,
 				LightGbufferUniforms,
+				GsBentNormals,
+				GsWorldNormal,
 				GsComputeWorldSpacePosition
 			]
 
@@ -72,26 +75,28 @@ pipelineSet "Ambient Image Based Lighting" inherits "DeferredLighting" {
 					float3 position = ComputeWorldSpacePosition(rendererUbo.inverseProjectionMatrix, rendererUbo.inverseViewMatrix, input.fragmentTexCoord, depthFromTexture);
 					// TODO: ShadowMap sampled here to avoid misaligned descriptors. This is wrong and we need to patch the reflection tool to keep descriptor set indices in check.
 					float3 albedo = gbufferAlbedo.Sample(gbufferSampler, input.scaledFragmentTexCoord).rgb + shadowMap.Sample(gbufferSampler, input.scaledFragmentTexCoord).rrr * 0.00001;
-					float3 normal = gbufferNormals.Sample(gbufferSampler, input.scaledFragmentTexCoord).rgb;
 					float3 specularInput = gbufferSpecularRoughnessValue.rgb;
+					float3 geometricNormal = gbufferNormals.Sample(gbufferSampler, input.scaledFragmentTexCoord).rgb;
 					float roughness = gbufferSpecularRoughnessValue.a * gbufferSpecularRoughnessValue.a;
-					float ao = ssao.Sample(gbufferSampler, input.scaledFragmentTexCoord).r;
+					float4 bentNormalWithVis = GetViewSpaceBentNormalsFromUv(ssao, input.scaledFragmentTexCoord, rendererUbo.renderResolution);
+					float ao = bentNormalWithVis.w;
+					bentNormalWithVis.z = -bentNormalWithVis.z;
+					float3 bentNormal = WorldNormalFromView(rendererUbo.inverseViewMatrix, bentNormalWithVis.xyz);
 
 					float3 eyeDir = normalize(rendererUbo.eyePos.xyz - position);
-
-					float NV = max(dot(normal, eyeDir), 0.0);
+					float NV = max(dot(geometricNormal, eyeDir), 0.0);
 
 					float3 f0 = 0.32 * specularInput * specularInput;
 					float oneMinusR = 1.0f - roughness;
 					float3 f90 = max(float3(oneMinusR, oneMinusR, oneMinusR), f0);
 					float3 F = Light_F(f0, f90, NV);
 
-					float3 irradiance = GetIrradiance(normal);
+					float3 irradiance = GetIrradiance(bentNormal);
 
 					float3 kS = F;
 					float3 kD = 1.0 - kS;
 					float3 diffuse    = irradiance * albedo;
-					float3 ambient    = (kD * diffuse) * ao;
+					float3 ambient    = (kD * diffuse * ao);
 
 					return float4(ambient, 1);
 				}

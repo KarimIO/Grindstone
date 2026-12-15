@@ -18,7 +18,9 @@ static std::vector<RenderMode> renderModes = {
 	RenderMode{ "Albedo" },
 	RenderMode{ "Specular" },
 	RenderMode{ "Roughness" },
-	RenderMode{ "Ambient Occlusion" }
+	RenderMode{ "Ambient Occlusion" },
+	RenderMode{ "Bent Normals" },
+	RenderMode{ "Bent Normals Diff" }
 };
 
 void RenderingPipeline::Render(

@@ -1,0 +1,28 @@
+shaderBlock GsBentNormals {
+	shaderHlsl {
+		float4 GetAmbientOcclusionWithBentNormals(uint packedInput) {
+			float4 unpackedOutput;
+			unpackedOutput.x = (float)( packedInput & 0x000000ff ) / 255.0f;
+			unpackedOutput.y = (float)( ( ( packedInput >> 8 ) & 0x000000ff ) ) / 255.0f;
+			unpackedOutput.z = (float)( ( ( packedInput >> 16 ) & 0x000000ff ) ) / 255.0f;
+			unpackedOutput.w = (float)( packedInput >> 24 ) / 255.0f;
+			return unpackedOutput;
+		}
+
+		float4 LoadAmbientOcclusionWithBentNormals(Texture2D<uint> ambientOcclusionImage, int2 coords) {
+			uint packedInput = ambientOcclusionImage.Load(int3(coords, 0));
+			return GetAmbientOcclusionWithBentNormals(packedInput);
+		}
+
+		float4 GetViewSpaceBentNormals(Texture2D<uint> ambientOcclusionImage, int2 coords) {
+			float4 ao = LoadAmbientOcclusionWithBentNormals(ambientOcclusionImage, coords);
+			float visibility = ao.w;
+			return float4(normalize(ao.xyz * 2.0 - 1.0), visibility);
+		}
+
+		float4 GetViewSpaceBentNormalsFromUv(Texture2D<uint> ambientOcclusionImage, float2 uv, int2 pixelResolution) {
+            int2 coords = uv * pixelResolution;
+			return GetViewSpaceBentNormals(ambientOcclusionImage, coords);
+		}
+	}
+}
