@@ -212,8 +212,8 @@ void Vulkan::CommandBuffer::BeginRendering(
 
 	for (uint32_t i = 0; i < attachmentCount; ++i) {
 		RenderAttachment& attachment = colorAttachments[i];
-		Grindstone::GraphicsAPI::Vulkan::Image* image = static_cast<Grindstone::GraphicsAPI::Vulkan::Image*>(attachment.image);
-		VkImageView imageView = image->GetImageView();
+		Grindstone::GraphicsAPI::Vulkan::ImageView* image = static_cast<Grindstone::GraphicsAPI::Vulkan::ImageView*>(attachment.imageView);
+		VkImageView imageView = image->GetNativeImageView();
 		GS_ASSERT(imageView != nullptr);
 		colorAttachmentInfos.emplace_back(
 			VkRenderingAttachmentInfoKHR{
@@ -228,10 +228,10 @@ void Vulkan::CommandBuffer::BeginRendering(
 	}
 
 	if (depthAttachment != nullptr) {
-		Grindstone::GraphicsAPI::Vulkan::Image* depthImage = static_cast<Grindstone::GraphicsAPI::Vulkan::Image*>(depthAttachment->image);
+		Grindstone::GraphicsAPI::Vulkan::ImageView* depthImage = static_cast<Grindstone::GraphicsAPI::Vulkan::ImageView*>(depthAttachment->imageView);
 		depthAttachmentInfo = VkRenderingAttachmentInfoKHR{
 			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR,
-			.imageView = depthImage->GetImageView(),
+			.imageView = depthImage->GetNativeImageView(),
 			.imageLayout = TranslateImageLayoutToVulkan(depthAttachment->imageLayout),
 			.loadOp = TranslateLoadOpToVulkan(depthAttachment->loadOp),
 			.storeOp = TranslateStoreOpToVulkan(depthAttachment->storeOp),
@@ -240,8 +240,8 @@ void Vulkan::CommandBuffer::BeginRendering(
 	}
 
 	if (stencilAttachment != nullptr) {
-		Grindstone::GraphicsAPI::Vulkan::Image* stencilImage = static_cast<Grindstone::GraphicsAPI::Vulkan::Image*>(stencilAttachment->image);
-		VkImageView stencilImageView = stencilImage->GetImageView();
+		Grindstone::GraphicsAPI::Vulkan::ImageView* stencilImage = static_cast<Grindstone::GraphicsAPI::Vulkan::ImageView*>(stencilAttachment->imageView);
+		VkImageView stencilImageView = stencilImage->GetNativeImageView();
 		GS_ASSERT(stencilImageView != nullptr);
 		stencilAttachmentInfo = VkRenderingAttachmentInfoKHR{
 			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR,
@@ -421,7 +421,7 @@ void Vulkan::CommandBuffer::BlitImage(
 
 	VkFilter vkFilter = TranslateFilterToVulkan(filter);
 
-	vkCmdBlitImage(commandBuffer, vkSrc->GetImage(), srcLayout, vkDst->GetImage(), dstLayout, 1, &blit, vkFilter);
+	vkCmdBlitImage(commandBuffer, vkSrc->GetNativeImage(), srcLayout, vkDst->GetNativeImage(), dstLayout, 1, &blit, vkFilter);
 }
 
 void Vulkan::CommandBuffer::SetDepthBias(float biasConstantFactor, float biasSlopeFactor) {
@@ -594,7 +594,7 @@ void Vulkan::CommandBuffer::PipelineBarrier(
 				.newLayout = TranslateImageLayoutToVulkan(barrier.newLayout),
 				.srcQueueFamilyIndex = 0,
 				.dstQueueFamilyIndex = 0,
-				.image = vulkanImage->GetImage(),
+				.image = vulkanImage->GetNativeImage(),
 				.subresourceRange = {
 					.aspectMask = TranslateImageAspectBitsToVulkan(barrier.imageAspect),
 					.baseMipLevel = barrier.baseMipLevel,

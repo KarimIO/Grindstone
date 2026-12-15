@@ -7,32 +7,35 @@
 
 // Storage
 
-void Grindstone::Renderer::ComputeRenderGraphBuilderPassBase::ReadStorageImage(Grindstone::Renderer::RenderGraphBuilderResourceRef inputHandle) {
+void Grindstone::Renderer::ComputeRenderGraphBuilderPassBase::ReadStorageImage(Grindstone::Renderer::RenderGraphBuilderResourceRef inputHandle, ImageViewDescription viewDesc) {
 	imageRefs.emplace_back(
 		PassImageDesc{
 			.ref = inputHandle,
-			.usage = RenderGraphImageUsage::StorageRead
+			.usage = RenderGraphImageUsage::StorageRead,
+			.viewDesc = viewDesc
 		}
 	);
 }
 
-Grindstone::Renderer::RenderGraphBuilderResourceRef Grindstone::Renderer::ComputeRenderGraphBuilderPassBase::ReadWriteStorageImage(Grindstone::Renderer::RenderGraphBuilderResourceRef inputHandle) {
+Grindstone::Renderer::RenderGraphBuilderResourceRef Grindstone::Renderer::ComputeRenderGraphBuilderPassBase::ReadWriteStorageImage(Grindstone::Renderer::RenderGraphBuilderResourceRef inputHandle, ImageViewDescription viewDesc) {
 	RenderGraphBuilderResourceRef ref = inputHandle.FromPass(passIndex);
 	imageRefs.emplace_back(
 		PassImageDesc{
 			.ref = ref,
-			.usage = RenderGraphImageUsage::StorageReadWrite
+			.usage = RenderGraphImageUsage::StorageReadWrite,
+			.viewDesc = viewDesc
 		}
 	);
 	return ref;
 }
 
-Grindstone::Renderer::RenderGraphBuilderResourceRef Grindstone::Renderer::ComputeRenderGraphBuilderPassBase::WriteStorageImage(ImageDescription resource) {
+Grindstone::Renderer::RenderGraphBuilderResourceRef Grindstone::Renderer::ComputeRenderGraphBuilderPassBase::WriteStorageImage(ImageDescription resource, ImageViewDescription viewDesc) {
 	RenderGraphBuilderResourceRef ref = renderGraphBuilder->AddImage(resource, passIndex);
 	imageRefs.emplace_back(
 		PassImageDesc{
 			.ref = ref,
-			.usage = RenderGraphImageUsage::StorageWrite
+			.usage = RenderGraphImageUsage::StorageWrite,
+			.viewDesc = viewDesc
 		}
 	);
 	return ref;
@@ -60,11 +63,12 @@ void Grindstone::Renderer::PipelineRenderGraphBuilderPass::ReadExternalSampler(G
 	samplers.emplace_back(sampler);
 }
 
-void Grindstone::Renderer::PipelineRenderGraphBuilderPass::ReadSampledImage(RenderGraphBuilderResourceRef inputHandle) {
+void Grindstone::Renderer::PipelineRenderGraphBuilderPass::ReadSampledImage(RenderGraphBuilderResourceRef inputHandle, ImageViewDescription viewDesc) {
 	imageRefs.emplace_back(
 		PassImageDesc{
 			.ref = inputHandle,
-			.usage = RenderGraphImageUsage::SampledRead
+			.usage = RenderGraphImageUsage::SampledRead,
+			.viewDesc = viewDesc
 		}
 	);
 }

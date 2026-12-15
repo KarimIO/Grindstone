@@ -5,7 +5,7 @@
 
 namespace Grindstone::GraphicsAPI {
 	class Sampler;
-	class Image;
+	class ImageView;
 	class Buffer;
 
 	/*! A descriptor is a reference to a data to be passed to a Pipeline. A
@@ -29,23 +29,23 @@ namespace Grindstone::GraphicsAPI {
 				return Binding(samplerPtr, BindingType::Sampler, count);
 			}
 
-			static Binding CombinedImageSampler(std::pair<Image*, GraphicsAPI::Sampler*>* combinedSamplerPtr, uint32_t count = 1) {
+			static Binding CombinedImageSampler(std::pair<ImageView*, GraphicsAPI::Sampler*>* combinedSamplerPtr, uint32_t count = 1) {
 				return Binding(combinedSamplerPtr, BindingType::CombinedImageSampler, count);
 			}
 
-			static Binding SampledImage(GraphicsAPI::Image* imagePtr, uint32_t count = 1) {
+			static Binding SampledImage(GraphicsAPI::ImageView* imagePtr, uint32_t count = 1) {
 				return Binding(imagePtr, BindingType::SampledImage, count);
 			}
 
-			static Binding StorageImage(GraphicsAPI::Image* imagePtr, uint32_t count = 1) {
+			static Binding StorageImage(GraphicsAPI::ImageView* imagePtr, uint32_t count = 1) {
 				return Binding(imagePtr, BindingType::StorageImage, count);
 			}
 
-			static Binding UniformTexelBuffer(GraphicsAPI::Image* imagePtr, uint32_t count = 1) {
+			static Binding UniformTexelBuffer(GraphicsAPI::ImageView* imagePtr, uint32_t count = 1) {
 				return Binding(imagePtr, BindingType::UniformTexelBuffer, count);
 			}
 
-			static Binding StorageTexelBuffer(GraphicsAPI::Image* imagePtr, uint32_t count = 1) {
+			static Binding StorageTexelBuffer(GraphicsAPI::ImageView* imagePtr, uint32_t count = 1) {
 				return Binding(imagePtr, BindingType::StorageTexelBuffer, count);
 			}
 

@@ -11,6 +11,7 @@ namespace Grindstone::GraphicsAPI {
 	class RenderPass;
 	class Framebuffer;
 	class Image;
+	class ImageView;
 
 	/*! These are used to encapsulate functionality that ties a windowing system to
 		a graphics API. They are used to acquire images, present images, and get
@@ -30,6 +31,7 @@ namespace Grindstone::GraphicsAPI {
 		virtual RenderPass* GetRenderPass() const = 0;
 		virtual Framebuffer* GetCurrentFramebuffer() const = 0;
 		virtual Image* GetCurrentSwapchainImage() const = 0;
+		virtual ImageView* GetCurrentSwapchainImageView() const = 0;
 		virtual Image* GetSwapchainImage(uint32_t index) const = 0;
 		virtual uint32_t GetCurrentSwapchainIndex() const = 0;
 		virtual uint32_t GetCurrentImageIndex() const = 0;

@@ -190,8 +190,8 @@ void Grindstone::Renderer::Smaa::Initialize() {
 
 	{
 		std::array<GraphicsAPI::DescriptorSet::Binding, 2> bindings{
-			GraphicsAPI::DescriptorSet::Binding::SampledImage(areaTex->image),
-			GraphicsAPI::DescriptorSet::Binding::SampledImage(searchTex->image),
+			GraphicsAPI::DescriptorSet::Binding::SampledImage(areaTex->imageView),
+			GraphicsAPI::DescriptorSet::Binding::SampledImage(searchTex->imageView),
 		};
 
 		GraphicsAPI::DescriptorSet::CreateInfo smaaDescriptorSetsCreateInfo{

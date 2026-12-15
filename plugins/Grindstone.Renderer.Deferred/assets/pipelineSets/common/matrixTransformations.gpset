@@ -139,8 +139,16 @@ shaderBlock GsComputeWorldSpacePosition {
 
 shaderBlock GsViewNormal {
 	shaderHlsl {
-		float3 ViewNormal(float4x4 viewMatrix, float3 inNormals) {
-			return mul((float3x3)viewMatrix, normalize(inNormals));
+		float3 ViewNormal(float4x4 viewMatrix, float3 inWorldNormals) {
+			return mul((float3x3)viewMatrix, normalize(inWorldNormals));
+		}
+	}
+}
+
+shaderBlock GsWorldNormal {
+	shaderHlsl {
+		float3 WorldNormalFromView(float4x4 inverseViewMatrix, float3 inViewNormals) {
+			return mul((float3x3)inverseViewMatrix, normalize(inViewNormals));
 		}
 	}
 }

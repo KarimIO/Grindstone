@@ -29,6 +29,7 @@ namespace Grindstone::Editor {
 		bool Initialize();
 
 		Grindstone::GraphicsAPI::Image* GetThumbnailImage();
+		Grindstone::GraphicsAPI::ImageView* GetThumbnailImageView();
 		Grindstone::GraphicsAPI::DescriptorSet* GetAtlasTextureDescriptorSet();
 
 		AtlasCoords GetCoordsByIndex(uint32_t index) const;
@@ -76,6 +77,7 @@ namespace Grindstone::Editor {
 		std::vector<std::pair<Grindstone::AssetType, Grindstone::Uuid>> requestedThumbnails;
 
 		Grindstone::GraphicsAPI::Image* thumbnailAtlasImage = nullptr;
+		Grindstone::GraphicsAPI::ImageView* thumbnailAtlasImageView = nullptr;
 		Grindstone::GraphicsAPI::DescriptorSet* thumbnailAtlasDescriptorSet = nullptr;
 
 		Grindstone::GraphicsAPI::DescriptorSetLayoutRef descriptorSetLayout;

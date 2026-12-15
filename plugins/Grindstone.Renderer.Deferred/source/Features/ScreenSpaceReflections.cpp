@@ -25,13 +25,13 @@ bool Grindstone::Renderer::ScreenSpaceReflections::FindEnvironmentMap(
 	const entt::registry& registry,
 	const Grindstone::AssetReference<Grindstone::TextureAsset> brdfLut,
 	Grindstone::GraphicsAPI::DescriptorSet* reflectionDescriptorSet,
-	Grindstone::GraphicsAPI::Image*& currentEnvironmentMapImage
+	Grindstone::GraphicsAPI::ImageView*& currentEnvironmentMapImageView
 ) {
 	auto view = registry.view<const Grindstone::EnvironmentMapComponent>();
 
 	bool hasEnvMap = false;
 	view.each(
-		[&hasEnvMap, &currentEnvironmentMapImage, reflectionDescriptorSet](const Grindstone::EnvironmentMapComponent& environmentMapComponent) {
+		[&hasEnvMap, &currentEnvironmentMapImageView, reflectionDescriptorSet](const Grindstone::EnvironmentMapComponent& environmentMapComponent) {
 			// Valid env map found - ignore the rest.
 			if (hasEnvMap) {
 				return;
@@ -44,16 +44,16 @@ bool Grindstone::Renderer::ScreenSpaceReflections::FindEnvironmentMap(
 			}
 
 			hasEnvMap = true;
-			Grindstone::GraphicsAPI::Image* image = texAsset->image;
-			if (currentEnvironmentMapImage == image) {
+			Grindstone::GraphicsAPI::ImageView* imageView = texAsset->imageView;
+			if (currentEnvironmentMapImageView == imageView) {
 				// We found the correct env map and we're already using it - just send it forward to render.
 				return;
 			}
 
 			// We found the correct env map and it is different from the current one - change it and then render.
-			Grindstone::GraphicsAPI::DescriptorSet::Binding binding = Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(image);
+			Grindstone::GraphicsAPI::DescriptorSet::Binding binding = Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(imageView);
 			reflectionDescriptorSet->ChangeBindings(&binding, 1u /* count */, 1u /* offset */);
-			currentEnvironmentMapImage = image;
+			currentEnvironmentMapImageView = imageView;
 		}
 	);
 
@@ -109,7 +109,7 @@ void Grindstone::Renderer::ScreenSpaceReflections::Initialize() {
 	{
 		Grindstone::TextureAsset* brdfLutTextureAsset = brdfLut.Get();
 		std::array<GraphicsAPI::DescriptorSet::Binding, 2> aoInputBinding = {
-			GraphicsAPI::DescriptorSet::Binding::SampledImage(brdfLutTextureAsset != nullptr ? brdfLutTextureAsset->image : nullptr),
+			GraphicsAPI::DescriptorSet::Binding::SampledImage(brdfLutTextureAsset != nullptr ? brdfLutTextureAsset->imageView : nullptr),
 			GraphicsAPI::DescriptorSet::Binding::SampledImage(nullptr)
 		};
 
@@ -176,7 +176,7 @@ void Grindstone::Renderer::ScreenSpaceReflections::Bind(
 			const RenderGraphFrameResources& frameResources,
 			RenderGraphBuilderResourceRef& ref
 		) {
-			FindEnvironmentMap(cxt.worldContextSet->GetEntityRegistry(), brdfLut, reflectionDescriptorSet, currentEnvironmentMapImage);
+			FindEnvironmentMap(cxt.worldContextSet->GetEntityRegistry(), brdfLut, reflectionDescriptorSet, currentEnvironmentMapImageView);
 			Grindstone::GraphicsAPI::CommandBuffer* cmd = cxt.commandBuffer;
 
 			constexpr uint32_t WORKGROUP_SIZE = 4;

@@ -80,7 +80,7 @@ void Renderer::Lighting::Initialize() {
 	{
 		Grindstone::TextureAsset* brdfLutTextureAsset = brdfLut.Get();
 		GraphicsAPI::DescriptorSet::Binding aoInputBinding =
-			GraphicsAPI::DescriptorSet::Binding::SampledImage(brdfLutTextureAsset != nullptr ? brdfLutTextureAsset->image : nullptr);
+			GraphicsAPI::DescriptorSet::Binding::SampledImage(brdfLutTextureAsset != nullptr ? brdfLutTextureAsset->imageView : nullptr);
 
 		GraphicsAPI::DescriptorSet::CreateInfo aoInputCreateInfo{};
 		aoInputCreateInfo.debugName = "Ambient Occlusion Descriptor Set";

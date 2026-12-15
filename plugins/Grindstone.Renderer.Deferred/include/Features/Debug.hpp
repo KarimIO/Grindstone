@@ -24,6 +24,8 @@ namespace Grindstone::Renderer {
 		Specular,
 		Roughness,
 		AmbientOcclusion,
+		BentNormals,
+		BentNormalsDiff,
 		Count
 	};
 

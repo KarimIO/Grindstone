@@ -52,7 +52,8 @@ MaterialInspector::MaterialInspector(EngineCore* engineCore, ImguiEditor* imguiE
 		GraphicsAPI::ImageUsageFlags::Sampled;
 	missingImage = graphicsCore->CreateImage(blackTextureCreateInfo);
 
-	GraphicsAPI::DescriptorSet::Binding dsetBinding = GraphicsAPI::DescriptorSet::Binding::SampledImage(missingImage);
+	// TODO: ImageView
+	GraphicsAPI::DescriptorSet::Binding dsetBinding = GraphicsAPI::DescriptorSet::Binding::SampledImage(nullptr);
 	GraphicsAPI::DescriptorSet::CreateInfo missingImageDescriptorSetCreateInfo{};
 	missingImageDescriptorSetCreateInfo.debugName = "MaterialInspector Missing Image Descriptor Set";
 	missingImageDescriptorSetCreateInfo.bindings = &dsetBinding;
@@ -258,8 +259,9 @@ void MaterialInspector::LoadMaterialSamplers(rapidjson::Value& materialSamplers)
 			if (shaderSampler.textureReference.IsValid() && shaderSampler.textureReference.Get() != nullptr) {
 				Grindstone::GraphicsAPI::Image* texturePtr = shaderSampler.textureReference.Get()->image;
 
+				// TODO: ImageView
 				Grindstone::GraphicsAPI::DescriptorSet::Binding binding =
-					Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(texturePtr);
+					Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(nullptr);
 
 				std::string debugName = "Material Importer Dset " + entry.displayName;
 				Grindstone::GraphicsAPI::DescriptorSet::CreateInfo descriptorSetCi {
@@ -325,8 +327,9 @@ void MaterialInspector::OnSelectedTexture(Uuid uuid, std::string name) {
 	if (selectedSampler->textureReference.IsValid() && selectedSampler->textureReference.Get() != nullptr) {
 		Grindstone::GraphicsAPI::Image* texturePtr = selectedSampler->textureReference.Get()->image;
 
+		// TODO: ImageView
 		Grindstone::GraphicsAPI::DescriptorSet::Binding binding =
-			Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(texturePtr);
+			Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(nullptr);
 
 		Grindstone::GraphicsAPI::DescriptorSet::CreateInfo descriptorSetCi;
 		std::string debugName = "Material Importer Dset " + name;

@@ -28,7 +28,7 @@ static Grindstone::ConstHashedString shadowMapRenderPassKey = "ShadowMap";
 
 static const Grindstone::GraphicsAPI::Format depthFormat = Grindstone::GraphicsAPI::Format::D32_SFLOAT;
 static const Grindstone::GraphicsAPI::Format litHdrFormat = Grindstone::GraphicsAPI::Format::R16G16B16A16_SFLOAT;
-static const Grindstone::GraphicsAPI::Format ambientOcclusionFormat = Grindstone::GraphicsAPI::Format::R8_UNORM;
+static const Grindstone::GraphicsAPI::Format ambientOcclusionFormat = Grindstone::GraphicsAPI::Format::R8_UINT;
 
 static Grindstone::ConstHashedString attachmentNameAlbedo = "Grindstone.Gbuffer.Albedo";
 static Grindstone::ConstHashedString attachmentNameNormal = "Grindstone.Gbuffer.Normal";

@@ -40,11 +40,11 @@ Vulkan::Framebuffer::Framebuffer(const CreateInfo& createInfo) :
 
 	std::vector<VkImageView> attachments;
 	for (uint32_t i = 0; i < createInfo.renderTargetCount; ++i) {
-		colorAttachments.push_back(static_cast<Vulkan::Image*>(createInfo.renderTargets[i]));
+		colorAttachments.push_back(static_cast<Vulkan::ImageView*>(createInfo.renderTargets[i]));
 	}
 
 	if (createInfo.depthTarget != nullptr) {
-		depthAttachment = static_cast<Vulkan::Image*>(createInfo.depthTarget);
+		depthAttachment = static_cast<Vulkan::ImageView*>(createInfo.depthTarget);
 	}
 
 	Create();
@@ -96,11 +96,11 @@ void Vulkan::Framebuffer::Resize(uint32_t newWidth, uint32_t newHeight) {
 void Vulkan::Framebuffer::Create() {
 	std::vector<VkImageView> attachments;
 	for (uint32_t i = 0; i < colorAttachments.size(); ++i) {
-		attachments.emplace_back(colorAttachments[i]->GetImageView());
+		attachments.emplace_back(colorAttachments[i]->GetNativeImageView());
 	}
 
 	if (depthAttachment != nullptr) {
-		attachments.emplace_back(depthAttachment->GetImageView());
+		attachments.emplace_back(depthAttachment->GetNativeImageView());
 	}
 
 	Vulkan::RenderPass* rp = static_cast<Vulkan::RenderPass*>(renderPass);
@@ -138,11 +138,11 @@ uint32_t Vulkan::Framebuffer::GetRenderTargetCount() const {
 	return static_cast<uint32_t>(colorAttachments.size());
 }
 
-Grindstone::GraphicsAPI::Image* Vulkan::Framebuffer::GetRenderTarget(uint32_t index) const {
+Grindstone::GraphicsAPI::ImageView* Vulkan::Framebuffer::GetRenderTarget(uint32_t index) const {
 	return colorAttachments[index];
 }
 
-Grindstone::GraphicsAPI::Image* Vulkan::Framebuffer::GetDepthStencilTarget() const {
+Grindstone::GraphicsAPI::ImageView* Vulkan::Framebuffer::GetDepthStencilTarget() const {
 	return depthAttachment;
 }
 

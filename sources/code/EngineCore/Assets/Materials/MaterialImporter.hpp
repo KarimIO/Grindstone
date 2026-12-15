@@ -26,5 +26,6 @@ namespace Grindstone {
 
 	private:
 		GraphicsAPI::Image* missingTexture = nullptr;
+		GraphicsAPI::ImageView* missingTextureView = nullptr;
 	};
 }

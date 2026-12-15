@@ -197,8 +197,9 @@ namespace Grindstone {
 				Grindstone::Math::IntRect2D viewport(0, 0, framebuffer->GetWidth(), framebuffer->GetHeight());
 
 				Grindstone::GraphicsAPI::Image* image = wgb->GetCurrentSwapchainImage();
+				Grindstone::GraphicsAPI::ImageView* imageView = wgb->GetCurrentSwapchainImageView();
 				Grindstone::GraphicsAPI::RenderAttachment attachment{
-					.image = image,
+					.imageView = imageView,
 					.imageLayout = Grindstone::GraphicsAPI::ImageLayout::ColorAttachment,
 					.clearValue = Grindstone::GraphicsAPI::ClearColor()
 				};
@@ -244,7 +245,7 @@ namespace Grindstone {
 						.externalFinalLayout = GraphicsAPI::ImageLayout::ShaderRead,
 						.externalFinalAccessFlags = GraphicsAPI::AccessFlags::ShaderRead,
 						.externalFinalPipelineStage = GraphicsAPI::PipelineStageBit::FragmentShader,
-						.externalGetterCallback = [image]() { return image; }
+						.externalGetterCallback = [image, imageView]() { return std::pair{ image, imageView }; }
 					}
 				);
 

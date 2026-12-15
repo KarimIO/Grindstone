@@ -227,6 +227,7 @@ void ImguiRendererVulkan::PrepareImguiRendering() {
 	Grindstone::Math::IntRect2D viewport(0, 0, framebuffer->GetWidth(), framebuffer->GetHeight());
 
 	Grindstone::GraphicsAPI::Image* image = static_cast<GraphicsAPI::Vulkan::WindowGraphicsBinding*>(window)->GetCurrentSwapchainImage();
+	Grindstone::GraphicsAPI::ImageView* imageView = static_cast<GraphicsAPI::Vulkan::WindowGraphicsBinding*>(window)->GetCurrentSwapchainImageView();
 
 	GraphicsAPI::ImageBarrier outputImageBarrier{
 		.image = image,
@@ -249,7 +250,7 @@ void ImguiRendererVulkan::PrepareImguiRendering() {
 	);
 
 	Grindstone::GraphicsAPI::RenderAttachment colorAttachment{
-		.image = image,
+		.imageView = imageView,
 		.imageLayout = Grindstone::GraphicsAPI::ImageLayout::ColorAttachment,
 		.clearValue = clearColor,
 	};
@@ -342,9 +343,10 @@ ImTextureID ImguiRendererVulkan::CreateTexture(std::filesystem::path path) {
 		return 0;
 	}
 
-	auto vkImage = static_cast<Grindstone::GraphicsAPI::Vulkan::Image*>(textureAsset->image);
+	GraphicsAPI::ImageView* imageView = engineCore.GetGraphicsCore()->CreateImageView(textureAsset->image);
+	GraphicsAPI::Vulkan::ImageView* vkImage = static_cast<Grindstone::GraphicsAPI::Vulkan::ImageView*>(imageView);
 
-	VkDescriptorSet descriptorSet = ImGui_ImplVulkan_AddTexture(vkImage->GetImageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+	VkDescriptorSet descriptorSet = ImGui_ImplVulkan_AddTexture(vkImage->GetNativeImageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 	return (ImTextureID)descriptorSet;
 }
 
@@ -353,8 +355,9 @@ ImTextureID ImguiRendererVulkan::GetThumbnailAtlas() {
 		Editor::Manager& editorManager = Editor::Manager::GetInstance();
 		Grindstone::Editor::ThumbnailManager& thumbnailManager = editorManager.GetThumbnailManager();
 		Grindstone::GraphicsAPI::Image* image = thumbnailManager.GetThumbnailImage();
-		auto vkImage = static_cast<Grindstone::GraphicsAPI::Vulkan::Image*>(image);
-		thumbnailDescriptorSet = ImGui_ImplVulkan_AddTexture(vkImage->GetImageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+		Grindstone::GraphicsAPI::ImageView* imageView = thumbnailManager.GetThumbnailImageView();
+		auto vkImageView = static_cast<Grindstone::GraphicsAPI::Vulkan::ImageView*>(imageView);
+		thumbnailDescriptorSet = ImGui_ImplVulkan_AddTexture(vkImageView->GetNativeImageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 	}
 	
 	return (ImTextureID)thumbnailDescriptorSet;

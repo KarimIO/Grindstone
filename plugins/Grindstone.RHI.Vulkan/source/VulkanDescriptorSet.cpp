@@ -46,16 +46,16 @@ static void AttachImage(
 	VkDescriptorSet descriptorSet,
 	bool isStorageImage
 ) {
-	Vulkan::Image* image = static_cast<Vulkan::Image*>(binding.itemPtr);
+	Vulkan::ImageView* imageView = reinterpret_cast<Vulkan::ImageView*>(binding.itemPtr);
 
 	VkDescriptorImageInfo& imageInfo = descriptorImageInfos.emplace_back();
 	imageInfo.imageLayout = isStorageImage
 		? VK_IMAGE_LAYOUT_GENERAL
 		: VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-	imageInfo.imageView = image->GetImageView();
+	imageInfo.imageView = imageView->GetNativeImageView();
 	imageInfo.sampler = nullptr;
 
-	VkImageAspectFlags aspect = image->GetAspect();
+	VkImageAspectFlags aspect = imageView->GetAspect();
 	if ((aspect & (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT))) {
 		imageInfo.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
 	}
@@ -80,7 +80,7 @@ static void AttachSampler(
 	const Base::DescriptorSet::Binding& binding,
 	VkDescriptorSet descriptorSet
 ) {
-	Vulkan::Sampler* sampler = static_cast<Vulkan::Sampler*>(binding.itemPtr);
+	Vulkan::Sampler* sampler = reinterpret_cast<Vulkan::Sampler*>(binding.itemPtr);
 
 	VkDescriptorImageInfo& imageInfo = descriptorImageInfos.emplace_back();
 	imageInfo.imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -106,12 +106,12 @@ static void AttachCombinedImageSampler(
 	VkDescriptorSet descriptorSet
 ) {
 	std::pair<void*, void*>* samplerPair = static_cast<std::pair<void*, void*>*>(binding.itemPtr);
-	Vulkan::Image* image = static_cast<Vulkan::Image*>(samplerPair->first);
+	Vulkan::ImageView* imageView = reinterpret_cast<Vulkan::ImageView*>(samplerPair->first);
 	Vulkan::Sampler* sampler = static_cast<Vulkan::Sampler*>(samplerPair->second);
 
 	VkDescriptorImageInfo& imageInfo = descriptorImageInfos.emplace_back();
 	imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-	imageInfo.imageView = image->GetImageView();
+	imageInfo.imageView = imageView->GetNativeImageView();
 	imageInfo.sampler = sampler->GetSampler();
 
 	VkWriteDescriptorSet descriptorWrites{};

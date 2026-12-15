@@ -92,7 +92,9 @@ EditorCamera::EditorCamera() {
 		descriptorSetCreateInfo.debugName = descriptorSetName.c_str();
 		renderTarget[i] = core->CreateImage(renderTargetCreateInfo);
 		depthTarget[i] = core->CreateImage(depthTargetCreateInfo);
-		std::pair<GraphicsAPI::Image*, GraphicsAPI::Sampler*> combinedSamplerPair = { renderTarget[i], sampler.Get() };
+		renderTargetView[i] = core->CreateImageView(renderTarget[i]);
+		depthTargetView[i] = core->CreateImageView(depthTarget[i]);
+		std::pair<GraphicsAPI::ImageView*, GraphicsAPI::Sampler*> combinedSamplerPair = { renderTargetView[i], sampler.Get() };
 		GraphicsAPI::DescriptorSet::Binding descriptorSetBinding = GraphicsAPI::DescriptorSet::Binding::CombinedImageSampler(&combinedSamplerPair);
 		descriptorSetCreateInfo.bindings = &descriptorSetBinding;
 		descriptorSet[i] = core->CreateDescriptorSet(descriptorSetCreateInfo);
@@ -194,6 +196,8 @@ void EditorCamera::Render(GraphicsAPI::CommandBuffer* commandBuffer) {
 	uint32_t imageIndex = wgb->GetCurrentImageIndex();
 	Grindstone::GraphicsAPI::Image* image = renderTarget[imageIndex];
 	Grindstone::GraphicsAPI::Image* depthImage = depthTarget[imageIndex];
+	Grindstone::GraphicsAPI::ImageView* imageView = renderTargetView[imageIndex];
+	Grindstone::GraphicsAPI::ImageView* depthImageView = depthTargetView[imageIndex];
 
 	Grindstone::WorldContextSet* cxtSet = engineCore.GetWorldContextManager()->GetActiveWorldContextSet();
 	GS_ASSERT(cxtSet != nullptr);
@@ -265,7 +269,7 @@ void EditorCamera::Render(GraphicsAPI::CommandBuffer* commandBuffer) {
 			.externalFinalLayout = GraphicsAPI::ImageLayout::ShaderRead,
 			.externalFinalAccessFlags = GraphicsAPI::AccessFlags::ShaderRead,
 			.externalFinalPipelineStage = GraphicsAPI::PipelineStageBit::FragmentShader,
-			.externalGetterCallback = [image]() { return image; }
+			.externalGetterCallback = [image, imageView]() { return std::pair{ image, imageView }; }
 		}
 	);
 
@@ -287,7 +291,7 @@ void EditorCamera::Render(GraphicsAPI::CommandBuffer* commandBuffer) {
 			.externalFinalLayout = GraphicsAPI::ImageLayout::ShaderRead,
 			.externalFinalAccessFlags = GraphicsAPI::AccessFlags::ShaderRead,
 			.externalFinalPipelineStage = GraphicsAPI::PipelineStageBit::FragmentShader,
-			.externalGetterCallback = [depthImage]() { return depthImage; }
+			.externalGetterCallback = [depthImage, depthImageView]() { return std::pair{ depthImage, depthImageView }; }
 		}
 	);
 
@@ -416,6 +420,8 @@ void EditorCamera::RenderPlayModeCamera(GraphicsAPI::CommandBuffer* commandBuffe
 	uint32_t imageIndex = wgb->GetCurrentImageIndex();
 	Grindstone::GraphicsAPI::Image* image = renderTarget[imageIndex];
 	Grindstone::GraphicsAPI::Image* depthImage = depthTarget[imageIndex];
+	Grindstone::GraphicsAPI::ImageView* imageView = renderTargetView[imageIndex];
+	Grindstone::GraphicsAPI::ImageView* depthImageView = depthTargetView[imageIndex];
 
 	GS_ASSERT(cxtSet != nullptr);
 	Grindstone::Renderer::TransientResourceManager*& transientResourceManager = transientResourceManagers[imageIndex];
@@ -479,7 +485,7 @@ void EditorCamera::RenderPlayModeCamera(GraphicsAPI::CommandBuffer* commandBuffe
 			.externalFinalLayout = GraphicsAPI::ImageLayout::ShaderRead,
 			.externalFinalAccessFlags = GraphicsAPI::AccessFlags::ShaderRead,
 			.externalFinalPipelineStage = GraphicsAPI::PipelineStageBit::FragmentShader,
-			.externalGetterCallback = [image]() { return image; }
+			.externalGetterCallback = [image, imageView]() { return std::pair{ image, imageView }; }
 		}
 	);
 
@@ -501,7 +507,7 @@ void EditorCamera::RenderPlayModeCamera(GraphicsAPI::CommandBuffer* commandBuffe
 			.externalFinalLayout = GraphicsAPI::ImageLayout::ShaderRead,
 			.externalFinalAccessFlags = GraphicsAPI::AccessFlags::ShaderRead,
 			.externalFinalPipelineStage = GraphicsAPI::PipelineStageBit::FragmentShader,
-			.externalGetterCallback = [depthImage]() { return depthImage; }
+			.externalGetterCallback = [depthImage, depthImageView]() { return std::pair{ depthImage, depthImageView }; }
 		}
 	);
 
@@ -616,7 +622,10 @@ void EditorCamera::ResizeViewport(uint32_t width, uint32_t height) {
 		renderTarget[i]->Resize(width, height);
 		depthTarget[i]->Resize(width, height);
 
-		std::pair<GraphicsAPI::Image*, GraphicsAPI::Sampler*> combinedSamplerPair = { renderTarget[i], sampler.Get() };
+		renderTargetView[i]->UpdateImageView();
+		depthTargetView[i]->UpdateImageView();
+
+		std::pair<GraphicsAPI::ImageView*, GraphicsAPI::Sampler*> combinedSamplerPair = { renderTargetView[i], sampler.Get() };
 		GraphicsAPI::DescriptorSet::Binding descriptorSetBinding = GraphicsAPI::DescriptorSet::Binding::CombinedImageSampler(&combinedSamplerPair);
 
 		descriptorSet[i]->ChangeBindings(&descriptorSetBinding, 1u);

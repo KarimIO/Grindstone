@@ -98,6 +98,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		virtual void DeleteRenderPass(GraphicsAPI::RenderPass *ptr) override;
 		virtual void DeleteSampler(GraphicsAPI::Sampler* ptr) override;
 		virtual void DeleteImage(GraphicsAPI::Image* ptr) override;
+		virtual void DeleteImageView(GraphicsAPI::ImageView* ptr) override;
 		virtual void DeleteDescriptorSet(GraphicsAPI::DescriptorSet* ptr) override;
 		virtual void DeleteDescriptorSetLayout(GraphicsAPI::DescriptorSetLayout* ptr) override;
 		virtual void DeleteCommandBuffer(GraphicsAPI::CommandBuffer *ptr) override;
@@ -113,6 +114,8 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		virtual GraphicsAPI::Buffer* CreateBuffer(const GraphicsAPI::Buffer::CreateInfo& ci) override;
 		virtual GraphicsAPI::Sampler* CreateSampler(const GraphicsAPI::Sampler::CreateInfo& ci) override;
 		virtual GraphicsAPI::Image* CreateImage(const GraphicsAPI::Image::CreateInfo& ci) override;
+		virtual GraphicsAPI::ImageView* CreateImageView(GraphicsAPI::Image* image) override;
+		virtual GraphicsAPI::ImageView* CreateImageView(const GraphicsAPI::ImageView::CreateInfo& createInfo) override;
 		virtual GraphicsAPI::DescriptorSet* CreateDescriptorSet(const GraphicsAPI::DescriptorSet::CreateInfo& ci) override;
 		virtual GraphicsAPI::DescriptorSetLayout* CreateDescriptorSetLayout(const GraphicsAPI::DescriptorSetLayout::CreateInfo& ci) override;
 		

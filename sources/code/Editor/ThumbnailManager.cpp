@@ -61,6 +61,7 @@ bool ThumbnailManager::Initialize() {
 	};
 
 	thumbnailAtlasImage = graphicsCore->CreateImage(imageCreateInfo);
+	thumbnailAtlasImageView = graphicsCore->CreateImageView(thumbnailAtlasImage);
 
 	GraphicsAPI::DescriptorSetLayout::Binding descriptorLayoutBinding = { 0, 1, GraphicsAPI::BindingType::CombinedImageSampler, GraphicsAPI::ShaderStageBit::Fragment };
 	GraphicsAPI::DescriptorSetLayout::CreateInfo descriptorLayoutCreateInfo{
@@ -86,7 +87,7 @@ bool ThumbnailManager::Initialize() {
 	};
 	thumbnailAtlasSampler = graphicsCore->GetOrCreateSampler(thumbnailAtlasSamplerCreateInfo);
 
-	std::pair<GraphicsAPI::Image*, GraphicsAPI::Sampler*> descriptor = { thumbnailAtlasImage, thumbnailAtlasSampler.Get() };
+	std::pair<GraphicsAPI::ImageView*, GraphicsAPI::Sampler*> descriptor = { thumbnailAtlasImageView, thumbnailAtlasSampler.Get() };
 	GraphicsAPI::DescriptorSet::Binding descriptorBinding = Grindstone::GraphicsAPI::DescriptorSet::Binding::CombinedImageSampler(&descriptor, 1);
 	GraphicsAPI::DescriptorSet::CreateInfo descriptorCreateInfo{
 		.debugName = "Editor Thumbnail Atlas Descriptor Set",
@@ -372,4 +373,8 @@ void Grindstone::Editor::ThumbnailManager::CreateRequestedThumbnails() {
 
 Grindstone::GraphicsAPI::Image* Grindstone::Editor::ThumbnailManager::GetThumbnailImage() {
 	return thumbnailAtlasImage;
+}
+
+Grindstone::GraphicsAPI::ImageView* Grindstone::Editor::ThumbnailManager::GetThumbnailImageView() {
+	return thumbnailAtlasImageView;
 }

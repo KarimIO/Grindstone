@@ -119,12 +119,16 @@ Grindstone::Renderer::TransientImageKey Grindstone::Renderer::TransientResourceM
 	GraphicsAPI::Image* image = graphicsCore->CreateImage(createInfo);
 	GS_ASSERT(image != nullptr);
 
+	GraphicsAPI::ImageView* imageView = graphicsCore->CreateImageView({ .image = image });
+	GS_ASSERT(imageView != nullptr);
+
 	auto& imageTypeEntry = images[desc];
 	size_t index = imageTypeEntry.size();
 	auto& newImage = imageTypeEntry.emplace_back(
 		PooledImage{
 			.data = TransientImageData {
 				.image = image,
+				.defaultImageView = imageView,
 				.currentLayout = GraphicsAPI::ImageLayout::Undefined,
 				.currentAccessFlags = GraphicsAPI::AccessFlags::None,
 				.currentPipelineStage = GraphicsAPI::PipelineStageBit::None
@@ -135,6 +139,59 @@ Grindstone::Renderer::TransientImageKey Grindstone::Renderer::TransientResourceM
 	);
 
 	return { desc, index };
+}
+
+static Grindstone::Renderer::ImageViewDescription ResolveViewDesc(
+	const Grindstone::Renderer::ImageViewDescription& d,
+	const Grindstone::GraphicsAPI::Image* image
+) {
+	Grindstone::Renderer::ImageViewDescription r = d;
+	r.mipCount = std::min(d.mipCount, image->GetMipLevels() - d.baseMip);
+	r.layerCount = std::min(d.layerCount, image->GetArrayLayers() - d.baseLayer);
+
+	if (r.format == Grindstone::GraphicsAPI::Format::Invalid) {
+		r.format = image->GetFormat();
+	}
+	return r;
+}
+
+Grindstone::GraphicsAPI::ImageView* Grindstone::Renderer::TransientImageData::GetOrCreateView(const ImageViewDescription& desc) {
+
+	Grindstone::GraphicsAPI::Core* graphicsCore = EngineCore::GetInstance().GetGraphicsCore();
+	const ImageViewDescription resolved = ResolveViewDesc(desc, image);
+
+	// A request for the full range in the native format is the default view
+	const ImageViewDescription fullDesc = ResolveViewDesc(ImageViewDescription{}, image);
+	if (resolved == fullDesc && defaultImageView != nullptr) {
+		return defaultImageView;
+	}
+
+	for (auto& [cachedDesc, view] : extraViews) {
+		if (cachedDesc == resolved) {
+			return view;
+		}
+	}
+
+	GraphicsAPI::ImageView* view = graphicsCore->CreateImageView(GraphicsAPI::ImageView::CreateInfo{
+		.image = image,
+		.baseMip = resolved.baseMip,
+		.mipCount = resolved.mipCount,
+		.baseLayer = resolved.baseLayer,
+		.layerCount = resolved.layerCount,
+		.format = resolved.format
+	});
+	extraViews.emplace_back(resolved, view);
+	return view;
+}
+
+void Grindstone::Renderer::TransientImageData::DestroyExtraViews() {
+	for (auto& [desc, view] : extraViews) {
+		GraphicsAPI::ImageView* v = view;
+		EngineCore::GetInstance().PushDeletion([v]() {
+			EngineCore::GetInstance().GetGraphicsCore()->DeleteImageView(v);
+		});
+	}
+	extraViews.clear();
 }
 
 Grindstone::Renderer::TransientBufferKey Grindstone::Renderer::TransientResourceManager::AcquireBuffer(
