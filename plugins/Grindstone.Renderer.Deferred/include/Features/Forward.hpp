@@ -10,7 +10,6 @@ namespace Grindstone::Renderer {
 	public:
 		Forward() : Rendering::RendererFeature("Forward", Rendering::DeferredRenderGraphOrderEvent::Transparent) {}
 		static const char* GetStaticFeatureName() { return "Forward"; }
-		virtual void Initialize() override;
 		virtual void Bind(
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context

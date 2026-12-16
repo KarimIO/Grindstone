@@ -15,9 +15,9 @@ pipelineSet "Skybox (Spherical Map)" {
 			renderQueue: "GeometrySky"
 
 			properties {
-				cull: back
-				depthBias: 1.25, 1.75, 0.0
-				depthWrite: true
+				cull: none
+				depthBias: false
+				depthWrite: false
 				depthTest: true
 				depthClamp: false
 				depthCompareOp: lessOrEqual
@@ -33,8 +33,8 @@ pipelineSet "Skybox (Spherical Map)" {
 			]
 
 			shaderHlsl {
-				SamplerState textureSampler : register(s1, space1);
-				Texture2D<float4> skybox : register(t2, space1);
+				SamplerState textureSampler : register(s0, space1);
+				Texture2D<float4> skybox : register(t1, space1);
 
 				struct VertexInput {
 					[[vk::location(0)]] float4 position : POSITION0;
@@ -51,7 +51,7 @@ pipelineSet "Skybox (Spherical Map)" {
 					output.texCoord = normalize(input.position.xyz);
 
 					float4x4 viewMatrixWithoutPos = PadFloat33ToFloat44((float3x3)rendererUbo.viewMatrix);
-					output.position = mul(mul(float4(output.texCoord, 1.0), viewMatrixWithoutPos), rendererUbo.projectionMatrix);
+					output.position = mul(rendererUbo.projectionMatrix, mul(viewMatrixWithoutPos, float4(output.texCoord, 1.0)));
 					output.position = output.position.xyww;
 					return output;
 				}

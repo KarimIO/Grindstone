@@ -14,9 +14,9 @@ namespace Grindstone::Rendering {
 		OpaqueLitGeometry = 200,
 		ScreenSpaceAmbientOcclusion = 225, //  TODO: Move After Depth PrePass, Before Geo
 		Lighting = 250,
-		SpecularSSR = 300,
-		OpaqueUnlitGeometry = 350,
-		Skyox = 400,
+		OpaqueUnlitGeometry = 300,
+		Skybox = 350,
+		SpecularSSR = 400,
 		Transparent = 450,
 		DepthOfField = 500, // TODO: Where does tihs feature go?
 	 	Bloom = 550,

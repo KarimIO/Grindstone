@@ -1,53 +1,72 @@
-#include <Grindstone.Renderer.Deferred/include/Features/Forward.hpp>
+#include <Common/Logger.hpp>
+#include <EngineCore/AssetRenderer/AssetRendererManager.hpp>
+#include <EngineCore/WorldContext/WorldContextSet.hpp>
 
-void Grindstone::Renderer::Forward::Initialize() {
-}
+#include <Grindstone.Renderer.Deferred/include/DeferredRendererCommon.hpp>
+#include <Grindstone.Renderer.Deferred/include/Features/Forward.hpp>
+#include <Grindstone.Renderer.Deferred/include/Features/Gbuffer.hpp>
 
 void Grindstone::Renderer::Forward::Bind(
 	Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 	Grindstone::Renderer::RenderFrameContext& context
 ) {
+	auto gbufferDataResponse = context.blackboard.GetValue<Grindstone::Renderer::GbufferData>();
+	if (gbufferDataResponse.HasError()) {
+		GPRINT_ERROR(LogSource::Rendering, "Forward Pass: Unable to get Gbuffer: {}", gbufferDataResponse.GetError());
+		return;
+	}
+	Grindstone::Renderer::GbufferData gbufferData = gbufferDataResponse.GetValue();
+	
+	auto inputRefResponse = context.blackboard.GetValue<Grindstone::Renderer::RenderGraphBuilderResourceRef>("SceneColor");
+	if (inputRefResponse.HasError()) {
+		GPRINT_ERROR(LogSource::Rendering, "Forward Pass: Unable to get Scene Color: {}", inputRefResponse.GetError());
+		return;
+	}
+	Grindstone::Renderer::RenderGraphBuilderResourceRef sceneColorRef = inputRefResponse.GetValue();
+
+	auto pushGeometryRenderingStatsCallback = context.blackboard.GetValue<std::function<void(const Grindstone::Rendering::GeometryRenderStats&)>>("PushGeometryRenderingStatsCallback").GetValue();
+
+	for (const RenderFrameViewContext& view : context.views) {
+		const glm::mat4& projectionMatrix = view.projectionMatrix;
+		const glm::mat4& viewMatrix = view.viewMatrix;
+
+		Grindstone::Renderer::RenderGraphBuilderResourceRef forwardPassRef = renderGraphBuilder.CreateGraphicsPass<Grindstone::Renderer::RenderGraphBuilderResourceRef>(
+			"Forward",
+			MetaRect::Swapchain(),
+			[depthImageRef=gbufferData.depthRef, sceneColorRef](Renderer::GraphicsRenderGraphBuilderPass<Grindstone::Renderer::RenderGraphBuilderResourceRef>& renderPass) -> Renderer::RenderGraphBuilderResourceRef {
+				RenderGraphBuilderResourceRef sceneColorWithForwardRef = renderPass.ReadWriteColorAttachment(sceneColorRef);
+				renderPass.ReadDepthAttachment(depthImageRef);
+
+				return sceneColorWithForwardRef;
+			},
+			[projectionMatrix, viewMatrix, pushGeometryRenderingStatsCallback](
+				Grindstone::Math::IntRect2D viewportArea,
+				const Renderer::RenderGraphContext& cxt,
+				const Grindstone::Renderer::RenderGraphFrameResources& frameResources,
+				Grindstone::Renderer::RenderGraphBuilderResourceRef& data
+			) {
+				Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+				Grindstone::WorldContextSet* cxtSet = cxt.worldContextSet;
+				GraphicsAPI::CommandBuffer* cmd = cxt.commandBuffer;
+				engineCore.assetRendererManager->SetEngineDescriptorSet(cxt.globalDescriptorSet);
+
+				Grindstone::Rendering::RenderViewData renderViewData{
+					.projectionMatrix = projectionMatrix,
+					.viewMatrix = viewMatrix,
+					.renderArea = viewportArea
+				};
+
+				Grindstone::Rendering::AssetRenderQueueContext renderQueueCxt{
+					.viewData = renderViewData,
+					.registry = cxtSet->GetEntityRegistry(),
+					.renderQueueHash = geometryTransparentRenderPassKey,
+					.filter = {}
+				};
+				const Grindstone::Rendering::GeometryRenderStats stats = engineCore.assetRendererManager->RenderQueue("GeometryTransparent", cmd, renderQueueCxt);
+				pushGeometryRenderingStatsCallback(stats);
+			}
+		);
+
+		context.blackboard.SetValue<RenderGraphBuilderResourceRef>("SceneColor", forwardPassRef);
+	}
 }
-
-/*
-void DrawGbufferPass() {
-	struct GbufferData {
-		Renderer::RenderGraphResource albedo;
-		Renderer::RenderGraphResource normal;
-		Renderer::RenderGraphResource specularRoughness;
-		Renderer::RenderGraphResource depth;
-	};
-
-	Grindstone::Renderer::RenderGraphPass& gbufferPass = renderGraph.AddCallbackPass<GbufferData>(
-		"Gbuffer Geometry Pass",
-		[&](Renderer::RenderGraph::Builder& builder, GbufferData& data) {
-			gbufferPass.AddOutputImage(attachmentNameAlbedo, attachmentAlbedo);
-			gbufferPass.AddOutputImage(attachmentNameNormal, attachmentNormal);
-			gbufferPass.AddOutputImage(attachmentNameSpecularRoughness, attachmentSpecularRoughness);
-			gbufferPass.AddOutputImage(attachmentNameDepthStencil, attachmentDepthStencil);
-		},
-		[&, registry = &registry](const GbufferData& data, Renderer::RenderGraphResource& resources) {
-			std::array<GraphicsAPI::RenderAttachment, 3> renderAttachments = {
-				resources.Get<RenderGraphImage>(data.albedo).image,
-				resources.Get<RenderGraphImage>(data.normal).image,
-				resources.Get<RenderGraphImage>(data.specularRoughness).image
-			};
-
-			commandBuffer->BeginRendering(
-				"Gbuffer Geometry Pass",
-				renderArea,
-				renderAttachments.data(),
-				static_cast<uint32_t>(renderAttachments.size()),
-				&resources.Get<RenderGraphImage>(data.depth).image
-			);
-
-			commandBuffer->SetViewport(0.0f, 0.0f, static_cast<float>(renderArea.GetWidth()), static_cast<float>(renderArea.GetHeight()));
-			commandBuffer->SetScissor(0, 0, renderArea.GetWidth(), renderArea.GetHeight());
-
-			// TODO: Get Rendering Stats
-			assetManager->RenderQueue(commandBuffer, renderViewData, *registry, geometryOpaqueRenderPassKey);
-			commandBuffer->EndRendering();
-		}
-	);
-}
-*/
