@@ -62,7 +62,7 @@ Core::~Core() {
 	}
 
 	if (device) {
-		if (alcCloseDevice(device)) {
+		if (!alcCloseDevice(device)) {
 			GPRINT_ERROR(LogSource::Audio, "Could not close OpenAL Device.");
 		}
 	}

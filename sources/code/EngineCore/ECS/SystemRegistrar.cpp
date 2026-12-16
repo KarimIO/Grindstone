@@ -59,7 +59,7 @@ void SystemRegistrar::RegisterEditorSystem(const char* name, SystemFactory facto
 }
 
 void SystemRegistrar::UnregisterSystem(const char* name) {
-	auto sys = GetEditorEntry(name);
+	auto sys = GetEntry(name);
 	if (sys == nullptr) {
 		GPRINT_ERROR(LogSource::EngineCore, "Unregistering a system that isn't registered: {}", name);
 		return;

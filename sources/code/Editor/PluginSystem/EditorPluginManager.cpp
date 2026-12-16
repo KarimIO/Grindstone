@@ -566,8 +566,10 @@ void EditorPluginManager::UnloadPluginsByStage(std::string_view stageName) {
 		const std::filesystem::path& pluginPath = item.plugin->pluginResolvedPath;
 		if (std::holds_alternative<const MetaData::Binary*>(item.loadable)) {
 			const MetaData::Binary& binary = *std::get<const MetaData::Binary*>(item.loadable);
-			std::filesystem::path binaryPath = pluginPath / binary.libraryRelativePath;
-			UnloadModule(binaryPath);
+			if (binary.buildType == MetaData::BinaryBuildType::Cmake) {
+				std::filesystem::path binaryPath = pluginPath / binary.libraryRelativePath;
+				UnloadModule(binaryPath);
+			}
 		}
 		else if (std::holds_alternative<const MetaData::AssetDirectory*>(item.loadable)) {
 			const MetaData::AssetDirectory& assetDir = *std::get<const MetaData::AssetDirectory*>(item.loadable);

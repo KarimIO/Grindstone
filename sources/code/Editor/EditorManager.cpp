@@ -414,7 +414,5 @@ Manager::~Manager() {
 			Grindstone::Utilities::Modules::Unload(engineCoreLibraryHandle);
 			engineCoreLibraryHandle = nullptr;
 		}
-
-		Grindstone::Memory::AllocatorCore::Free(editorPluginInterface);
 	}
 }
