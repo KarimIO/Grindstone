@@ -166,8 +166,10 @@ namespace Grindstone::Renderer {
 				vertexArrayObject = renderTask.vertexArrayObject;
 				commandBuffer->BindVertexArrayObject(vertexArrayObject);
 			}
-			
-			commandBuffer->BindGraphicsDescriptorSet(pipelineLayout, &renderTask.perDrawDescriptorSet, 2u, 1u);
+
+			if (pipelineLayout->descriptorSetLayouts.size() >= 3) {
+				commandBuffer->BindGraphicsDescriptorSet(pipelineLayout, &renderTask.perDrawDescriptorSet, 2u, 1u);
+			}
 
 			renderingStats.drawCalls += 1;
 			renderingStats.vertices += renderTask.indexCount;
