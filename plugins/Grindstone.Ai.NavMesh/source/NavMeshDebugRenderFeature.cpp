@@ -27,11 +27,17 @@ void Grindstone::Ai::RendererFeatures::NavMeshDebug::Initialize() {
 		.depthFormat = GraphicsAPI::Format::D32_SFLOAT,
 		.shouldClearDepthOnLoad = false
 	};
-	auto navmeshRenderPass = graphicsCore->CreateRenderPass(navmeshRenderPassCreateInfo);
+	navmeshRenderPass = graphicsCore->CreateRenderPass(navmeshRenderPassCreateInfo);
 	renderPassRegistry->RegisterRenderpass(navmeshRenderPassHashedString, navmeshRenderPass);
 
 	Grindstone::Assets::AssetManager* assetManager = engineCore.assetManager;
 	navmeshPipelineSet = assetManager->GetAssetReferenceByAddress<Grindstone::GraphicsPipelineAsset>("@CORESHADERS/editor/navmesh");
+}
+
+Grindstone::Ai::RendererFeatures::NavMeshDebug::~NavMeshDebug() {
+	EngineCore& engineCore = EngineCore::GetInstance();
+	GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+	graphicsCore->DeleteRenderPass(navmeshRenderPass);
 }
 
 void Grindstone::Ai::RendererFeatures::NavMeshDebug::Bind(

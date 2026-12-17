@@ -245,15 +245,18 @@ void Grindstone::Renderer::ReleaseRenderPasses(DeferredRendererRenderPasses& rps
 	rpRegistry->UnregisterRenderpass(geometrySkyRenderPassKey);
 	rpRegistry->UnregisterRenderpass(geometryTransparentRenderPassKey);
 	rpRegistry->UnregisterRenderpass(mainRenderPassKey);
-
 	rpRegistry->UnregisterRenderpass(dofSeparationRenderPassKey);
 	rpRegistry->UnregisterRenderpass(dofBlurAndCombinationRenderPassKey);
-
 	rpRegistry->UnregisterRenderpass(lightingRenderPassKey);
 	rpRegistry->UnregisterRenderpass(forwardLitRenderPassKey);
 	rpRegistry->UnregisterRenderpass(ssaoRenderPassKey);
 	rpRegistry->UnregisterRenderpass(shadowMapRenderPassKey);
-
+	
+	graphicsCore->DeleteRenderPass(rps.ssaoBlurRenderPass);
+	graphicsCore->DeleteRenderPass(rps.editorRenderPass);
+	graphicsCore->DeleteRenderPass(rps.gizmoRenderPass);
+	graphicsCore->DeleteRenderPass(rps.mousePickRenderPass);
+	graphicsCore->DeleteRenderPass(rps.selectionSystemRenderPass);
 	graphicsCore->DeleteRenderPass(rps.dofSeparationRenderPass);
 	graphicsCore->DeleteRenderPass(rps.dofBlurAndCombinationRenderPass);
 	graphicsCore->DeleteRenderPass(rps.shadowMapRenderPass);
@@ -263,6 +266,11 @@ void Grindstone::Renderer::ReleaseRenderPasses(DeferredRendererRenderPasses& rps
 	graphicsCore->DeleteRenderPass(rps.mainRenderpass);
 	graphicsCore->DeleteRenderPass(rps.gbufferRenderpass);
 
+	rps.ssaoBlurRenderPass = nullptr;
+	rps.editorRenderPass = nullptr;
+	rps.gizmoRenderPass = nullptr;
+	rps.mousePickRenderPass = nullptr;
+	rps.selectionSystemRenderPass = nullptr;
 	rps.dofSeparationRenderPass = nullptr;
 	rps.dofBlurAndCombinationRenderPass = nullptr;
 	rps.shadowMapRenderPass = nullptr;
