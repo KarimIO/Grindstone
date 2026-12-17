@@ -62,6 +62,14 @@ MaterialInspector::MaterialInspector(EngineCore* engineCore, ImguiEditor* imguiE
 	missingImageDescriptorSet = graphicsCore->CreateDescriptorSet(missingImageDescriptorSetCreateInfo);
 }
 
+Grindstone::Editor::ImguiEditor::MaterialInspector::~MaterialInspector() {
+	GraphicsAPI::Core* graphicsCore = engineCore->GetGraphicsCore();
+
+	graphicsCore->DeleteImage(missingImage);
+	graphicsCore->DeleteImageView(missingImageView);
+	graphicsCore->DeleteDescriptorSet(missingImageDescriptorSet);
+}
+
 void MaterialInspector::SetMaterialPath(const std::filesystem::path& materialPath) {
 	if (this->materialPath == materialPath) {
 		return;

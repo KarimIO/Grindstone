@@ -42,6 +42,7 @@ namespace Grindstone {
 			class MaterialInspector {
 			public:
 				MaterialInspector(EngineCore* engineCore, ImguiEditor* imguiEditor);
+				~MaterialInspector();
 				void SetMaterialPath(const std::filesystem::path& materialPath);
 				void Render();
 			private:
