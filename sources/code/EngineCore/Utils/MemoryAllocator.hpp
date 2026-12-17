@@ -39,17 +39,17 @@ namespace Grindstone::Memory::AllocatorCore {
 		return GetAllocatorState()->dynamicAllocator.MakeUnique(ptr);
 	}
 
-	template<typename T, typename... Args>
+	template<typename T, typename... Args> requires std::constructible_from<T, Args...>
 	Grindstone::UniquePtr<T> AllocateUnique(Args&&... params) {
 		return GetAllocatorState()->dynamicAllocator.AllocateUnique<T>(std::forward<Args>(params)...);
 	}
 
-	template<typename T, typename... Args>
+	template<typename T, typename... Args> requires std::constructible_from<T, Args...>
 	Grindstone::SharedPtr<T> AllocateShared(Args&&... params) {
 		return GetAllocatorState()->dynamicAllocator.AllocateShared<T>(std::forward<Args>(params)...);
 	}
 
-	template<typename T, typename... Args>
+	template<typename T, typename... Args> requires std::constructible_from<T, Args...>
 	T* Allocate(Args&&... params) {
 		T* ptr = static_cast<T*>(GetAllocatorState()->dynamicAllocator.AllocateRaw(sizeof(T), alignof(T), typeid(T).name()));
 		if (ptr != nullptr) {
@@ -66,7 +66,7 @@ namespace Grindstone::Memory::AllocatorCore {
 		return ptr;
 	}
 
-	template<typename T, typename... Args>
+	template<typename T, typename... Args> requires std::constructible_from<T, Args...>
 	T* AllocateArray(size_t arraySize, Args&&... params) {
 		T* ptr = static_cast<T*>(GetAllocatorState()->dynamicAllocator.AllocateRaw(sizeof(T) * arraySize, alignof(T), typeid(T).name()));
 		if (ptr != nullptr) {
@@ -79,7 +79,7 @@ namespace Grindstone::Memory::AllocatorCore {
 		return ptr;
 	}
 
-	template<typename T, typename... Args>
+	template<typename T, typename... Args> requires std::constructible_from<T, Args...>
 	T* AllocateNamed(const char* debugName, Args&&... params) {
 		T* ptr = static_cast<T*>(GetAllocatorState()->dynamicAllocator.AllocateRaw(sizeof(T), alignof(T), debugName));
 		if (ptr != nullptr) {
@@ -96,7 +96,7 @@ namespace Grindstone::Memory::AllocatorCore {
 		return ptr;
 	}
 
-	template<typename T, typename... Args>
+	template<typename T, typename... Args> requires std::constructible_from<T, Args...>
 	T* AllocateArrayNamed(const char* debugName, size_t arraySize, Args&&... params) {
 		T* ptr = static_cast<T*>(GetAllocatorState()->dynamicAllocator.AllocateRaw(sizeof(T) * arraySize, alignof(T), debugName));
 		if (ptr != nullptr) {

@@ -180,8 +180,13 @@ bool DynamicAllocator::Initialize(size_t size) {
 }
 
 DynamicAllocator::~DynamicAllocator() {
+	for (auto& v : nameMap) {
+		GPRINT_INFO(LogSource::EngineCore, v.second);
+	}
+
 	if (startMemory && hasAllocatedOwnMemory) {
 		free(startMemory);
+		startMemory = nullptr;
 	}
 }
 
@@ -209,6 +214,8 @@ void* DynamicAllocator::AllocateRaw(size_t size, size_t alignment, const char* d
 	if (size == 0) {
 		return nullptr;
 	}
+
+	size = std::max(size, sizeof(FreeHeader));
 
 	DynamicAllocator::FreeHeader* previousNode = nullptr;
 	DynamicAllocator::FreeHeader* selectedNode = nullptr;
@@ -322,6 +329,7 @@ void* DynamicAllocator::ReallocRaw(void* ptr, size_t newSize, size_t alignment, 
 		const size_t rest = oldBlockSize - needed;
 		if (rest > minBlockSize) {
 			header->blockSize = needed;
+			GS_ASSERT(rest <= usedSize);
 			usedSize -= rest;
 			FreeBlock(firstFreeHeader, reinterpret_cast<void*>(blockStart + needed), rest);
 		}
@@ -364,6 +372,11 @@ void* DynamicAllocator::ReallocRaw(void* ptr, size_t newSize, size_t alignment, 
 	std::memcpy(newPtr, ptr, std::min(oldUsable, newSize));
 	Free(ptr);
 
+#ifdef _DEBUG
+	nameMap.erase(ptr);
+	strncpy_s(nameMap[newPtr], debugName, DEBUG_NAME_SIZE - 1);
+#endif
+
 	return newPtr;
 }
 
@@ -381,6 +394,7 @@ bool DynamicAllocator::Free(void* ptr) {
 	nameMap.erase(ptr);
 #endif
 
+	GS_ASSERT(blockSize <= usedSize);
 	usedSize -= blockSize;
 	FreeBlock(firstFreeHeader, reinterpret_cast<void*>(blockStart), blockSize);
 	return true;
