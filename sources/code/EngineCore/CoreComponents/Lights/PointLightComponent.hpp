@@ -43,8 +43,8 @@ namespace Grindstone {
 		GraphicsAPI::DescriptorSet* descriptorSet = nullptr;
 		GraphicsAPI::DescriptorSetLayoutRef descriptorSetLayout;
 
-		GraphicsAPI::Buffer* shadowMapUniformBufferObjects[6];
-		GraphicsAPI::DescriptorSet* shadowMapDescriptorSets[6];
+		std::array<GraphicsAPI::Buffer*, 6> shadowMapUniformBufferObjects;
+		std::array<GraphicsAPI::DescriptorSet*, 6> shadowMapDescriptorSets;
 		GraphicsAPI::DescriptorSetLayoutRef shadowMapDescriptorSetLayout;
 
 		REFLECT("PointLight")

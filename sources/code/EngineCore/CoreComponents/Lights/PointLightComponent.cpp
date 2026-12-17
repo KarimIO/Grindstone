@@ -95,14 +95,35 @@ void Grindstone::PointLightComponent::Destroy(Grindstone::WorldContextSet& cxtSe
 	PointLightComponent& pointLightComponent = cxtSet.GetEntityRegistry().get<PointLightComponent>(entity);
 
 	engineCore.PushDeletion(
-		[pointLightComponent]() {
+		[
+			shadowMapUniformBufferObjects=pointLightComponent.shadowMapUniformBufferObjects,
+			shadowMapDescriptorSets=pointLightComponent.shadowMapDescriptorSets,
+			descriptorSet=pointLightComponent.descriptorSet,
+			uniformBufferObject = pointLightComponent.uniformBufferObject
+		]() {
 			EngineCore& engineCore = EngineCore::GetInstance();
 			GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
 
-			graphicsCore->DeleteDescriptorSet(pointLightComponent.descriptorSet);
-			graphicsCore->DeleteBuffer(pointLightComponent.uniformBufferObject);
+			for (GraphicsAPI::Buffer* shadowUb : shadowMapUniformBufferObjects) {
+				graphicsCore->DeleteBuffer(shadowUb);
+			}
+
+			for (GraphicsAPI::DescriptorSet* shadowDs : shadowMapDescriptorSets) {
+				graphicsCore->DeleteDescriptorSet(shadowDs);
+			}
+
+			graphicsCore->DeleteBuffer(uniformBufferObject);
+			graphicsCore->DeleteDescriptorSet(descriptorSet);
 		}
 	);
+
+	for (GraphicsAPI::Buffer*& shadowUb : pointLightComponent.shadowMapUniformBufferObjects) {
+		shadowUb = nullptr;
+	}
+
+	for (GraphicsAPI::DescriptorSet*& shadowDs : pointLightComponent.shadowMapDescriptorSets) {
+		shadowDs = nullptr;
+	}
 
 	pointLightComponent.descriptorSet = nullptr;
 	pointLightComponent.descriptorSetLayout = nullptr;
