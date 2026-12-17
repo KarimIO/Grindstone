@@ -161,7 +161,45 @@ EditorCamera::EditorCamera() {
 	UpdateViewMatrix();
 }
 
+static std::array<Grindstone::Renderer::TransientResourceManager*, 3> transientResourceManagers{};
+
 EditorCamera::~EditorCamera() {
+	EngineCore& engineCore = EngineCore::GetInstance();
+	GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	graphicsCore->DeleteBuffer(gpuGlobalUniformBufferObject);
+	graphicsCore->DeleteBuffer(globalStagingUniformBufferObject);
+	for (auto i : globalUniformBufferObject) {
+		graphicsCore->DeleteBuffer(i);
+	}
+
+	for (auto i : globalDescriptorSet) {
+		graphicsCore->DeleteDescriptorSet(i);
+	}
+
+	for (auto i : renderTarget) {
+		graphicsCore->DeleteImage(i);
+	}
+
+	for (auto i : depthTarget) {
+		graphicsCore->DeleteImage(i);
+	}
+
+	for (auto i : renderTargetView) {
+		graphicsCore->DeleteImageView(i);
+	}
+
+	for (auto i : depthTargetView) {
+		graphicsCore->DeleteImageView(i);
+	}
+
+	for (auto i : descriptorSet) {
+		graphicsCore->DeleteDescriptorSet(i);
+	}
+
+	for (auto trm : transientResourceManagers) {
+		Grindstone::Memory::AllocatorCore::Free(trm);
+	}
 }
 
 uint64_t EditorCamera::GetRenderOutput() {
@@ -172,8 +210,6 @@ uint64_t EditorCamera::GetRenderOutput() {
 
 	return (uint64_t)(static_cast<GraphicsAPI::Vulkan::DescriptorSet*>(descriptorSet[imageIndex])->GetDescriptorSet());
 }
-
-static std::array<Grindstone::Renderer::TransientResourceManager*, 3> transientResourceManagers{};
 
 void EditorCamera::Render(GraphicsAPI::CommandBuffer* commandBuffer) {
 	Editor::Manager& editorManager = Editor::Manager::GetInstance();
@@ -534,8 +570,29 @@ void EditorCamera::RenderPlayModeCamera(GraphicsAPI::CommandBuffer* commandBuffe
 	if (mousePickedThisFrame) {
 		frameCxt.blackboard.SetValue("MousePickCoords", mousePickCoordinates);
 	}
+	
+	std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> geometryStatsCallback = [this](const auto& stats) { this->GeometryRenderingStatsCallback(stats); };
 
+	uint32_t gizmoRenderingFlags = 0;
+	if (isGridEnabled) {
+		gizmoRenderingFlags |= 1;
+	}
+
+	if (isBoundingSphereGizmoEnabled) {
+		gizmoRenderingFlags |= 2;
+	}
+
+	if (isBoundingBoxGizmoEnabled) {
+		gizmoRenderingFlags |= 4;
+	}
+
+	if (isColliderGizmoEnabled) {
+		gizmoRenderingFlags |= 8;
+	}
+
+	frameCxt.blackboard.SetValue<uint32_t>("GizmoRenderingFlags", gizmoRenderingFlags);
 	frameCxt.blackboard.SetValue("RenderMode", renderMode);
+	frameCxt.blackboard.SetValue("PushGeometryRenderingStatsCallback", geometryStatsCallback);
 	Grindstone::Renderer::RenderingPipeline* renderPipeline = engineCore.GetRenderingPipeline();
 	renderPipeline->Render(renderGraphBuilder, frameCxt);
 

@@ -36,8 +36,8 @@ namespace Grindstone::Renderer {
 		virtual void Initialize() override;
 		virtual void Bind(
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
-			Grindstone::Renderer::RenderFrameContext& context
-		) override;
+			Grindstone::Renderer::RenderFrameContext& context) override;
+		virtual ~Debug() override;
 
 	private:
 		Grindstone::AssetReference<Grindstone::GraphicsPipelineAsset> debugPipelineSet;

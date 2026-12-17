@@ -31,11 +31,11 @@ namespace Grindstone {
 			virtual void PushRenderingStats(const Grindstone::Rendering::GeometryRenderStats& stats);
 
 			virtual void RegisterFeature(Grindstone::Rendering::RendererFeature* feature);
-			virtual void UnregisterFeature(const char* name);
+			virtual Grindstone::Rendering::RendererFeature* UnregisterFeature(const char* name);
 
 			template <typename T>
-			void UnregisterFeature() {
-				UnregisterFeature(T::GetStaticFeatureName());
+			[[nodiscard]] Grindstone::Rendering::RendererFeature* UnregisterFeature() {
+				return UnregisterFeature(T::GetStaticFeatureName());
 			}
 		
 		protected:

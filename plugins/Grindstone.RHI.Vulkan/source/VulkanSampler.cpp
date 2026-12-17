@@ -34,8 +34,8 @@ Vulkan::Sampler::Sampler(const CreateInfo& createInfo) {
 		GPRINT_FATAL(LogSource::GraphicsAPI, "failed to create texture sampler!");
 	}
 
-	if (createInfo.debugName != nullptr) {
-		Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_SAMPLER, sampler, createInfo.debugName);
+	if (!createInfo.debugName.empty()) {
+		Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_SAMPLER, sampler, createInfo.debugName.c_str());
 	}
 	else {
 		GPRINT_WARN(LogSource::GraphicsAPI, "Unnamed sampler!");

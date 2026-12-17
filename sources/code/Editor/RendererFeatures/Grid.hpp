@@ -16,6 +16,7 @@ namespace Grindstone::Editor::RendererFeatures {
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context
 		) override;
+		virtual ~Grid() override;
 
 	private:
 		Grindstone::AssetReference<Grindstone::GraphicsPipelineAsset> pipelineSet;

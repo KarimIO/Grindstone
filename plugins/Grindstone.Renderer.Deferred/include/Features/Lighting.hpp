@@ -16,6 +16,7 @@ namespace Grindstone::Renderer {
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context
 		) override;
+		virtual ~Lighting() override;
 
 	private:
 		Grindstone::AssetReference<Grindstone::GraphicsPipelineAsset> imageBasedLightingPipelineSet;

@@ -15,6 +15,7 @@ namespace Grindstone::Editor::RendererFeatures {
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context
 		) override;
+		virtual ~MousePick() override;
 
 		static uint32_t GetMousePickedEntity(GraphicsAPI::CommandBuffer* commandBuffer);
 

@@ -134,7 +134,7 @@ void Grindstone::Renderer::Bloom::Initialize() {
 			stageBuffer = graphicsCore->CreateBuffer(bloomStageBufferCreateInfo);
 			descriptorBindings[1].itemPtr = stageBuffer;
 
-			std::string descriptorSetName = std::format("Bloom Descriptor Set Layout {} [{}]", stageIndex, imageSetIndex);
+			std::string descriptorSetName = std::format("Bloom Descriptor Set {} [{}]", stageIndex, imageSetIndex);
 			bloomDescriptorSetCreateInfo.debugName = descriptorSetName.c_str();
 			descriptorSet = graphicsCore->CreateDescriptorSet(bloomDescriptorSetCreateInfo);
 		}
@@ -331,4 +331,21 @@ void Grindstone::Renderer::Bloom::Bind(
 	}
 
 	context.blackboard.SetValue<RenderGraphBuilderResourceRef>("BloomOutput", outRef);
+}
+
+Grindstone::Renderer::Bloom::~Bloom() {
+	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+	Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	for (ImageSet& imageSet : imageSets) {
+		for (Grindstone::GraphicsAPI::DescriptorSet* ds : imageSet.descriptorSets) {
+			graphicsCore->DeleteDescriptorSet(ds);
+		}
+
+		for (Grindstone::GraphicsAPI::Buffer* buff : imageSet.bloomStageBuffers) {
+			graphicsCore->DeleteBuffer(buff);
+		}
+
+		graphicsCore->DeleteBuffer(imageSet.bloomDataBuffer);
+	}
 }

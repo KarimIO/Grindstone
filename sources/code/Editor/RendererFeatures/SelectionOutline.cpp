@@ -43,8 +43,8 @@ void Grindstone::Editor::RendererFeatures::SelectionOutline::Initialize() {
 	outlinePipelineSet = engineCore.assetManager->GetAssetReferenceByAddress<GraphicsPipelineAsset>("@CORESHADERS/editor/selectionOutline");
 
 	Grindstone::GraphicsAPI::Sampler::CreateInfo screenSamplerCreateInfo{
-	screenSamplerCreateInfo.debugName = "Screen Sampler",
-	screenSamplerCreateInfo.options = {
+		.debugName = "Screen Sampler",
+		.options = {
 			.wrapModeU = GraphicsAPI::TextureWrapMode::ClampToBorder,
 			.wrapModeV = GraphicsAPI::TextureWrapMode::ClampToBorder,
 			.wrapModeW = GraphicsAPI::TextureWrapMode::ClampToBorder,

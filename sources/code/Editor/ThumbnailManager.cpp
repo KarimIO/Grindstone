@@ -113,6 +113,22 @@ bool ThumbnailManager::Initialize() {
 	return true;
 }
 
+void ThumbnailManager::Release() {
+	generators.clear();
+	iconsByUuid.clear();
+	requestedThumbnails.clear();
+
+	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+	Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	graphicsCore->DeleteImageView(thumbnailAtlasImageView);
+	graphicsCore->DeleteImage(thumbnailAtlasImage);
+	graphicsCore->DeleteDescriptorSet(thumbnailAtlasDescriptorSet);
+
+	descriptorSetLayout = {};
+	thumbnailAtlasSampler = {};
+}
+
 uint16_t ThumbnailManager::LoadDdsBufferToAtlas(std::string_view name, Grindstone::Containers::BufferSpan inputBuffer) {
 	Grindstone::Formats::DDS::DdsParseOutput output{};
 	if (!Grindstone::Formats::DDS::TryParseDds(name.data(), inputBuffer, output)) {
@@ -234,17 +250,18 @@ void ThumbnailManager::DeregisterGenerator(AssetType type, ThumbnailGenerateFn g
 			"Trying to unregister thumbnail generator for {} but none found.",
 			GetAssetTypeToString(type)
 		);
+		return;
 	}
 
 	if (assetIterator->second == generator) {
+		generators.erase(assetIterator);
+	}
+	else {
 		GPRINT_WARN(
 			Grindstone::LogSource::Editor,
 			"Trying to register unregister generator for {}, but found a different generator. Ignoring this Unregister call.",
 			GetAssetTypeToString(type)
 		);
-	}
-	else {
-		generators.erase(assetIterator);
 	}
 }
 

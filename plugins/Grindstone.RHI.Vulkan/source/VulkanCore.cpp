@@ -738,6 +738,8 @@ Vulkan::Core::~Core() {
 
 	vkDestroyDevice(device, allocator->GetAllocationCallbacks());
 
+	Grindstone::Memory::AllocatorCore::Free(gpuCrashTracker);
+
 	if (enableValidationLayers) {
 		DestroyDebugUtilsMessengerEXT(instance, debugMessenger, allocator->GetAllocationCallbacks());
 	}
@@ -892,7 +894,7 @@ Base::GraphicsPipeline* Vulkan::Core::CreateGraphicsPipeline(const Base::Graphic
 }
 
 Base::PipelineLayout* Vulkan::Core::CreatePipelineLayout(const Base::PipelineLayout::CreateInfo& ci) {
-	return static_cast<Base::PipelineLayout*>(AllocatorCore::AllocateNamed<Vulkan::PipelineLayout>(ci.debugName ? ci.debugName : "Vulkan::PipelineLayout", ci));
+	return static_cast<Base::PipelineLayout*>(AllocatorCore::AllocateNamed<Vulkan::PipelineLayout>(!ci.debugName.empty() ? ci.debugName.c_str() : "Vulkan::PipelineLayout", ci));
 }
 
 Base::CommandBuffer* Vulkan::Core::CreateCommandBuffer(const Base::CommandBuffer::CreateInfo& ci) {
@@ -908,7 +910,7 @@ Base::Buffer* Vulkan::Core::CreateBuffer(const Base::Buffer::CreateInfo& ci) {
 }
 
 Base::Sampler* Vulkan::Core::CreateSampler(const Base::Sampler::CreateInfo& createInfo) {
-	return static_cast<Base::Sampler*>(AllocatorCore::AllocateNamed<Vulkan::Sampler>(createInfo.debugName ? createInfo.debugName : "Vulkan::Sampler", createInfo));
+	return static_cast<Base::Sampler*>(AllocatorCore::AllocateNamed<Vulkan::Sampler>(!createInfo.debugName.empty() ? createInfo.debugName.c_str() : "Vulkan::Sampler", createInfo));
 }
 
 Base::Image* Vulkan::Core::CreateImage(const Base::Image::CreateInfo& createInfo) {
@@ -916,11 +918,13 @@ Base::Image* Vulkan::Core::CreateImage(const Base::Image::CreateInfo& createInfo
 }
 
 Base::ImageView* Vulkan::Core::CreateImageView(Base::Image* image) {
-	return static_cast<Base::ImageView*>(AllocatorCore::Allocate<Vulkan::ImageView>(Base::ImageView::CreateInfo{ .image = image }));
+	std::string debugName = std::string(image->GetDisplayName()) + " View";
+	return static_cast<Base::ImageView*>(AllocatorCore::AllocateNamed<Vulkan::ImageView>(debugName.c_str(), Base::ImageView::CreateInfo{ .image = image }));
 }
 
 Base::ImageView* Vulkan::Core::CreateImageView(const Base::ImageView::CreateInfo& createInfo) {
-	return static_cast<Base::ImageView*>(AllocatorCore::Allocate<Vulkan::ImageView>(createInfo));
+	std::string debugName = std::string(createInfo.image->GetDisplayName()) + " View";
+	return static_cast<Base::ImageView*>(AllocatorCore::AllocateNamed<Vulkan::ImageView>(debugName.c_str(), createInfo));
 }
 
 Base::DescriptorSet* Vulkan::Core::CreateDescriptorSet(const Base::DescriptorSet::CreateInfo& ci) {
@@ -928,7 +932,7 @@ Base::DescriptorSet* Vulkan::Core::CreateDescriptorSet(const Base::DescriptorSet
 }
 
 Base::DescriptorSetLayout* Vulkan::Core::CreateDescriptorSetLayout(const Base::DescriptorSetLayout::CreateInfo& ci) {
-	return static_cast<Base::DescriptorSetLayout*>(AllocatorCore::AllocateNamed<Vulkan::DescriptorSetLayout>(ci.debugName ? ci.debugName : "Vulkan::DescriptorSetLayout", ci));
+	return static_cast<Base::DescriptorSetLayout*>(AllocatorCore::AllocateNamed<Vulkan::DescriptorSetLayout>(!ci.debugName.empty() ? ci.debugName.c_str() : "Vulkan::DescriptorSetLayout", ci));
 }
 
 //==================================

@@ -198,3 +198,10 @@ void Grindstone::Renderer::ScreenSpaceReflections::Bind(
 
 	context.blackboard.SetValue("SceneColor", ssrRef);
 }
+
+Grindstone::Renderer::ScreenSpaceReflections::~ScreenSpaceReflections() {
+	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+	Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	graphicsCore->DeleteDescriptorSet(reflectionDescriptorSet);
+}

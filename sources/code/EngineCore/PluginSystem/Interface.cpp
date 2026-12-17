@@ -62,10 +62,10 @@ void Plugins::Interface::RegisterRendererFeature(Grindstone::Rendering::Renderer
 	pipeline->RegisterFeature(feature);
 }
 
-void Plugins::Interface::UnregisterRendererFeature(const char* name) {
+Grindstone::Rendering::RendererFeature* Plugins::Interface::UnregisterRendererFeature(const char* name) {
 	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
 	Grindstone::Renderer::RenderingPipeline* pipeline = engineCore.GetRenderingPipeline();
-	pipeline->UnregisterFeature(name);
+	return pipeline->UnregisterFeature(name);
 }
 
 void Plugins::Interface::RegisterGraphicsCore(GraphicsAPI::Core* gw) {

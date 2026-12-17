@@ -36,7 +36,7 @@ namespace Grindstone:: GraphicsAPI {
 		};
 
 		struct CreateInfo {
-			const char* debugName = nullptr;
+			std::string debugName;
 			Grindstone::Containers::DynamicArray<Binding> bindings;
 
 			bool operator==(const CreateInfo& other) const {

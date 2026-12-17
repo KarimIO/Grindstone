@@ -17,7 +17,7 @@ namespace Grindstone::GraphicsAPI {
 	class PipelineLayout {
 	public:
 		struct CreateInfo {
-			const char* debugName;
+			std::string debugName;
 			Grindstone::Containers::DynamicArray<DescriptorSetLayoutRef> descriptorSetLayouts;
 
 			bool operator==(const PipelineLayout::CreateInfo& o) const {

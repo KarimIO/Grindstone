@@ -19,8 +19,8 @@ void Grindstone::Editor::RendererFeatures::Gizmos::Initialize() {
 	gizmoRenderer.Initialize();
 
 	Grindstone::GraphicsAPI::Sampler::CreateInfo screenSamplerCreateInfo{
-	screenSamplerCreateInfo.debugName = "Screen Sampler",
-	screenSamplerCreateInfo.options = {
+		.debugName = "Screen Sampler",
+		.options = {
 			.wrapModeU = GraphicsAPI::TextureWrapMode::Repeat,
 			.wrapModeV = GraphicsAPI::TextureWrapMode::Repeat,
 			.wrapModeW = GraphicsAPI::TextureWrapMode::Repeat,

@@ -16,6 +16,7 @@ namespace Grindstone::Renderer {
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context
 		) override;
+		virtual ~ScreenSpaceReflections() override;
 
 	private:
 		bool FindEnvironmentMap(

@@ -454,14 +454,17 @@ MaterialImporter::~MaterialImporter() {
 		Grindstone::MaterialAsset& assetData = asset.second;
 		if (assetData.materialDescriptorSet != nullptr) {
 			graphicsCore->DeleteDescriptorSet(assetData.materialDescriptorSet);
+			assetData.materialDescriptorSet = nullptr;
 		}
 
 		if (assetData.materialDataUniformBuffer != nullptr) {
 			graphicsCore->DeleteBuffer(assetData.materialDataUniformBuffer);
+			assetData.materialDataUniformBuffer = nullptr;
 		}
 	}
 
 	assets.clear();
 
+	graphicsCore->DeleteImageView(missingTextureView);
 	graphicsCore->DeleteImage(missingTexture);
 }

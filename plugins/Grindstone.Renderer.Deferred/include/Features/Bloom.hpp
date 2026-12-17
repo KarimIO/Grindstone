@@ -16,6 +16,7 @@ namespace Grindstone::Renderer {
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context
 		) override;
+		virtual ~Bloom() override;
 
 		static const size_t BLOOM_MIPS = 4u;
 		static const size_t BLOOM_STAGE_COUNT = BLOOM_MIPS * 2u;

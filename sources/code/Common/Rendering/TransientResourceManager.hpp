@@ -140,6 +140,7 @@ namespace Grindstone::Renderer {
 	class TransientResourceManager {
 	public:
 		void BeginFrame();
+		virtual ~TransientResourceManager();
 
 		TransientImageKey AcquireImage(Math::Uint2 viewportResolution, Math::Uint2 swapchainResolution, const ImageDescription& desc);
 		TransientBufferKey AcquireBuffer(const BufferDescription& desc);

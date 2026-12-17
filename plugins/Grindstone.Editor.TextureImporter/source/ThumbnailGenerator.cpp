@@ -293,5 +293,7 @@ void Grindstone::Editor::Importers::ReleaseTextureThumbnailGenerator() {
 	thumbnailGeneratorContext.cubemapGraphicsPipelineAsset.Release();
 	graphicsCore->DeleteDescriptorSet(thumbnailGeneratorContext.descriptorSet);
 	graphicsCore->DeleteCommandBuffer(thumbnailGeneratorContext.commandBuffer);
+	graphicsCore->DeleteImageView(thumbnailGeneratorContext.renderTargetImageView);
 	graphicsCore->DeleteImage(thumbnailGeneratorContext.renderTargetImage);
+	thumbnailGeneratorContext = {};
 }

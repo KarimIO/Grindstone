@@ -8,7 +8,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 	class ImageView : public Grindstone::GraphicsAPI::ImageView {
 	public:
 		ImageView(const ImageView::CreateInfo& createInfo);
-		virtual ~ImageView();
+		virtual ~ImageView() override;
 
 		virtual void UpdateImageView() override;
 		virtual VkImageView GetNativeImageView() const;
@@ -47,7 +47,6 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 	private:
 		void CreateImage();
 
-		std::string imageName;
 		VkImageAspectFlags aspect;
 		VkDeviceMemory imageMemory = nullptr;
 		VkImage image = nullptr;

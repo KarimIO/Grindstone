@@ -29,7 +29,7 @@ namespace Grindstone {
 			std::string passDebugName;
 			std::string passPipelineName;
 			Grindstone::HashedString renderQueue;
-			GraphicsAPI::PipelineLayout* pipelineLayout = nullptr;
+			GraphicsAPI::PipelineLayoutRef pipelineLayout;
 			GraphicsAPI::GraphicsPipeline::PipelineData pipelineData;
 			std::array<Grindstone::Buffer, GraphicsAPI::numShaderGraphicStage> stageBuffers;
 			std::array<GraphicsAPI::ShaderStage, GraphicsAPI::numShaderGraphicStage> stageTypes;
@@ -104,7 +104,7 @@ namespace Grindstone {
 			}
 
 			auto& pass = passes[0];
-			return pass.pipelineLayout;
+			return pass.pipelineLayout.Get();
 		}
 
 		Grindstone::GraphicsAPI::PipelineLayout* GetPassPipelineLayout(Grindstone::HashedString renderQueue) {
@@ -115,7 +115,7 @@ namespace Grindstone {
 			}
 
 			auto& pass = passes[0];
-			return pass.pipelineLayout;
+			return pass.pipelineLayout.Get();
 		}
 
 		Grindstone::GraphicsAPI::GraphicsPipeline* GetPassPipelineByRenderQueue(Grindstone::HashedString renderQueue, const Grindstone::GraphicsAPI::VertexInputLayout* vertexInputLayout) const {
@@ -148,7 +148,7 @@ namespace Grindstone {
 				stages[stageIndex].type = pass.stageTypes[stageIndex];
 			}
 
-			GraphicsAPI::PipelineLayout* pipelineLayout = pass.pipelineLayout;
+			GraphicsAPI::PipelineLayout* pipelineLayout = pass.pipelineLayout.Get();
 			GraphicsAPI::GraphicsPipeline::PipelineData pipelineData = pass.pipelineData;
 			pipelineData.debugName = pass.passDebugName.c_str();
 			pipelineData.colorAttachmentData = pass.colorAttachmentData.data();

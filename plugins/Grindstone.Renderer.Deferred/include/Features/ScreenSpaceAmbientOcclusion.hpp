@@ -22,6 +22,7 @@ namespace Grindstone::Renderer {
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context
 		) override;
+		virtual ~ScreenSpaceAmbientOcclusion() override;
 
 	private:
 		Grindstone::AssetReference<Grindstone::GraphicsPipelineAsset> ssaoPipelineSet;

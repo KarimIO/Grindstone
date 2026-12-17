@@ -284,6 +284,9 @@ namespace Grindstone {
 					}
 				);
 
+				// TODO: Get stats from Play Mode
+				std::function<void(const Grindstone::Rendering::GeometryRenderStats&)> geometryStatsCallback = [](const auto& stats) { };
+				renderFrameContext.blackboard.SetValue("PushGeometryRenderingStatsCallback", geometryStatsCallback);
 
 				renderPipeline->Render(renderGraphBuilder, renderFrameContext);
 

@@ -61,8 +61,10 @@ void Grindstone::Renderer::RenderingPipeline::RegisterFeature(Grindstone::Render
 	feature->Initialize();
 }
 
-void Grindstone::Renderer::RenderingPipeline::UnregisterFeature(const char* featureName) {
+Grindstone::Rendering::RendererFeature* Grindstone::Renderer::RenderingPipeline::UnregisterFeature(const char* featureName) {
 	auto it = std::find_if(features.begin(), features.end(), [featureName](Grindstone::Rendering::RendererFeature* f) { return f->GetFeatureName() == featureName; });
  	GS_ASSERT(it != features.end());
+	auto value = *it;
 	features.erase(it);
+	return value;
 }

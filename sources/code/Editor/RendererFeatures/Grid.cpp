@@ -153,3 +153,17 @@ void Grindstone::Editor::RendererFeatures::Grid::Bind(
 		);
 	}
 }
+
+Grindstone::Editor::RendererFeatures::Grid::~Grid() {
+	EngineCore& engineCore = EngineCore::GetInstance();
+	GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	for (auto i : gridUniformBuffers) {
+		graphicsCore->DeleteBuffer(i);
+	}
+
+	for (auto i : gridDescriptorSets) {
+		graphicsCore->DeleteDescriptorSet(i);
+	}
+
+}

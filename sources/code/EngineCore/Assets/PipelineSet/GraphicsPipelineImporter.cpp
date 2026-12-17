@@ -256,7 +256,7 @@ static bool ImportGraphicsPipelineAsset(GraphicsPipelineAsset& graphicsPipelineA
 			.descriptorSetLayouts = { &Grindstone::Memory::AllocatorCore::GetAllocatorState()->dynamicAllocator, descriptorSetLayouts.data(), descriptorSetLayoutCount },
 		};
 
-		pass.pipelineLayout = graphicsCore->CreatePipelineLayout(pipelineLayoutCreateInfo);
+		pass.pipelineLayout = graphicsCore->GetOrCreatePipelineLayoutFromCache(pipelineLayoutCreateInfo);
 		pipelineData.colorAttachmentData = colorAttachmentData.data();
 	}
 

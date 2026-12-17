@@ -15,6 +15,7 @@ namespace Grindstone::Editor::RendererFeatures {
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context
 		) override;
+
 	protected:
 		Grindstone::AssetReference<Grindstone::GraphicsPipelineAsset> outlinePipelineSet;
 		Grindstone::GraphicsAPI::SamplerRef screenSampler;

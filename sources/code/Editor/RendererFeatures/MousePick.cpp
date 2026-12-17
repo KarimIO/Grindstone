@@ -227,6 +227,33 @@ void Grindstone::Editor::RendererFeatures::MousePick::Bind(
 	);
 }
 
+Grindstone::Editor::RendererFeatures::MousePick::~MousePick() {
+	EngineCore& engineCore = EngineCore::GetInstance();
+	GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	for (auto i : mousePickRenderTarget) {
+		graphicsCore->DeleteImage(i);
+	}
+
+	for (auto i : mousePickFramebuffer) {
+		graphicsCore->DeleteFramebuffer(i);
+	}
+
+	for (auto i : mousePickDescriptorSet) {
+		graphicsCore->DeleteDescriptorSet(i);
+	}
+
+	for (auto i : mousePickMatrixBuffer) {
+		graphicsCore->DeleteBuffer(i);
+	}
+
+	for (auto i : mousePickResponseBuffer) {
+		graphicsCore->DeleteBuffer(i);
+	}
+
+
+}
+
 // TODO: This doesn't make sense - RenderFeatures should not have per-view data, per-view data should be transient, and data
 // should be taken through the Blackboard. The problem is this is last-frame data.
 uint32_t Grindstone::Editor::RendererFeatures::MousePick::GetMousePickedEntity(GraphicsAPI::CommandBuffer* commandBuffer) {

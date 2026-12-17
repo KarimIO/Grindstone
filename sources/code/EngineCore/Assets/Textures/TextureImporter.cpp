@@ -94,12 +94,15 @@ void TextureImporter::QueueReloadAsset(Uuid uuid) {
 	EngineCore& engineCore = EngineCore::GetInstance();
 	textureIterator->second.assetLoadStatus = AssetLoadStatus::Reloading;
 	GraphicsAPI::Image* image = textureIterator->second.image;
-	engineCore.PushDeletion([image]() {
+	GraphicsAPI::ImageView* imageView = textureIterator->second.imageView;
+	engineCore.PushDeletion([image, imageView]() {
 		EngineCore& engineCore = EngineCore::GetInstance();
 		GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
 		graphicsCore->DeleteImage(image);
+		graphicsCore->DeleteImageView(imageView);
 	});
 	textureIterator->second.image = nullptr;
+	textureIterator->second.imageView = nullptr;
 	textureIterator->second.defaultSampler = nullptr;
 
 	LoadTextureAsset(textureIterator->second);
@@ -108,11 +111,13 @@ void TextureImporter::QueueReloadAsset(Uuid uuid) {
 void TextureImporter::OnDeleteAsset(TextureAsset& asset) {
 	EngineCore& engineCore = EngineCore::GetInstance();
 	Grindstone::GraphicsAPI::Image* image = asset.image;
+	Grindstone::GraphicsAPI::ImageView* imageView = asset.imageView;
 	asset.defaultSampler = nullptr;
 
-	engineCore.PushDeletion([image]() {
+	engineCore.PushDeletion([image, imageView]() {
 		EngineCore& engineCore = EngineCore::GetInstance();
 		GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+		graphicsCore->DeleteImageView(imageView);
 		graphicsCore->DeleteImage(image);
 	});
 
@@ -125,12 +130,16 @@ TextureImporter::~TextureImporter() {
 
 	for (auto& asset : assets) {
 		Grindstone::GraphicsAPI::Image* image = asset.second.image;
+		Grindstone::GraphicsAPI::ImageView* imageView = asset.second.imageView;
+		graphicsCore->DeleteImageView(imageView);
 		graphicsCore->DeleteImage(image);
 	}
 	assets.clear();
 
 	for (auto& asset : texturesByAddress) {
 		Grindstone::GraphicsAPI::Image* image = asset.second.image;
+		Grindstone::GraphicsAPI::ImageView* imageView = asset.second.imageView;
+		graphicsCore->DeleteImageView(imageView);
 		graphicsCore->DeleteImage(image);
 	}
 	texturesByAddress.clear();

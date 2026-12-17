@@ -91,6 +91,7 @@ namespace Grindstone::GraphicsAPI {
 		Image& operator=(Image&&) noexcept = default;
 
 		Image(
+			const char* debugName,
 			uint32_t width,
 			uint32_t height,
 			uint32_t depth,
@@ -101,7 +102,8 @@ namespace Grindstone::GraphicsAPI {
 			GraphicsAPI::Format format,
 			Grindstone::Containers::BitsetFlags<GraphicsAPI::ImageUsageFlags> imageUsage,
 			GraphicsAPI::MemoryUsage memoryUsage = GraphicsAPI::MemoryUsage::GPUOnly
-		) : width(width),
+		) : displayName(debugName),
+			width(width),
 			height(height),
 			depth(depth),
 			mipLevels(mipLevels),
@@ -113,6 +115,7 @@ namespace Grindstone::GraphicsAPI {
 			memoryUsage(memoryUsage) {}
 
 		bool IsCubemap() const { return imageUsage.Test(GraphicsAPI::ImageUsageFlags::Cubemap); }
+		std::string_view GetDisplayName() const { return displayName; }
 		uint32_t GetWidth() const { return width; }
 		uint32_t GetHeight() const { return height; }
 		uint32_t GetDepth() const { return depth; }
@@ -146,6 +149,7 @@ namespace Grindstone::GraphicsAPI {
 
 	protected:
 
+		std::string displayName;
 		uint32_t width;
 		uint32_t height;
 		uint32_t depth;
