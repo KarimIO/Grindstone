@@ -578,6 +578,8 @@ void EditorPluginManager::UnloadPluginsByStage(std::string_view stageName) {
 			fileManager.UnmountDirectory(assetDir.mountPoint);
 		}
 	}
+
+	orderedItemsByStage.erase(it);
 }
 
 std::filesystem::path Grindstone::Plugins::EditorPluginManager::GetLibraryPath(std::string_view pluginName, std::string_view libraryName) {
