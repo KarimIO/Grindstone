@@ -79,57 +79,57 @@ static void WaitForAftermathCrash() {
 
 	VkDevice device = Vulkan::Core::Get().GetDevice();
 	// Query number of available results
-	VkDeviceFaultCountsEXT faultCounts{
-		.sType = VK_STRUCTURE_TYPE_DEVICE_FAULT_COUNTS_EXT
-	};
+VkDeviceFaultCountsEXT faultCounts{
+	.sType = VK_STRUCTURE_TYPE_DEVICE_FAULT_COUNTS_EXT
+};
 
-	GetDeviceFaultInfoEXT(device, &faultCounts, NULL);
+GetDeviceFaultInfoEXT(device, &faultCounts, NULL);
 
-	std::vector<VkDeviceFaultAddressInfoEXT> addressInfos;
-	addressInfos.resize(faultCounts.addressInfoCount);
-	std::vector<VkDeviceFaultVendorInfoEXT> vendorInfos;
-	vendorInfos.resize(faultCounts.vendorInfoCount);
-	std::vector<char> vendorBinaryData;
-	vendorBinaryData.resize(faultCounts.vendorBinarySize);
+std::vector<VkDeviceFaultAddressInfoEXT> addressInfos;
+addressInfos.resize(faultCounts.addressInfoCount);
+std::vector<VkDeviceFaultVendorInfoEXT> vendorInfos;
+vendorInfos.resize(faultCounts.vendorInfoCount);
+std::vector<char> vendorBinaryData;
+vendorBinaryData.resize(faultCounts.vendorBinarySize);
 
-	// Allocate output arrays and query fault data
-	VkDeviceFaultInfoEXT faultInfo{
-		.sType = VK_STRUCTURE_TYPE_DEVICE_FAULT_INFO_EXT,
-		.pAddressInfos = addressInfos.data(),
-		.pVendorInfos = vendorInfos.data(),
-		.pVendorBinaryData = vendorBinaryData.data()
-	};
+// Allocate output arrays and query fault data
+VkDeviceFaultInfoEXT faultInfo{
+	.sType = VK_STRUCTURE_TYPE_DEVICE_FAULT_INFO_EXT,
+	.pAddressInfos = addressInfos.data(),
+	.pVendorInfos = vendorInfos.data(),
+	.pVendorBinaryData = vendorBinaryData.data()
+};
 
-	GetDeviceFaultInfoEXT(device, &faultCounts, &faultInfo);
+GetDeviceFaultInfoEXT(device, &faultCounts, &faultInfo);
 
-	GFSDK_Aftermath_CrashDump_Status status = GFSDK_Aftermath_CrashDump_Status_Unknown;
+GFSDK_Aftermath_CrashDump_Status status = GFSDK_Aftermath_CrashDump_Status_Unknown;
+GFSDK_Aftermath_GetCrashDumpStatus(&status);
+
+auto tdrTerminationTimeout = std::chrono::seconds(3);
+auto tStart = std::chrono::steady_clock::now();
+auto tElapsed = std::chrono::milliseconds::zero();
+
+while (
+	status != GFSDK_Aftermath_CrashDump_Status_CollectingDataFailed &&
+	status != GFSDK_Aftermath_CrashDump_Status_Finished &&
+	tElapsed < tdrTerminationTimeout
+	) {
+	// Sleep 50ms and poll the status again until timeout or Aftermath finished processing the crash dump.
+	std::this_thread::sleep_for(std::chrono::milliseconds(50));
 	GFSDK_Aftermath_GetCrashDumpStatus(&status);
 
-	auto tdrTerminationTimeout = std::chrono::seconds(3);
-	auto tStart = std::chrono::steady_clock::now();
-	auto tElapsed = std::chrono::milliseconds::zero();
-
-	while (
-		status != GFSDK_Aftermath_CrashDump_Status_CollectingDataFailed &&
-		status != GFSDK_Aftermath_CrashDump_Status_Finished &&
-		tElapsed < tdrTerminationTimeout
-	) {
-		// Sleep 50ms and poll the status again until timeout or Aftermath finished processing the crash dump.
-		std::this_thread::sleep_for(std::chrono::milliseconds(50));
-		GFSDK_Aftermath_GetCrashDumpStatus(&status);
-
-		auto tEnd = std::chrono::steady_clock::now();
-		tElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(tEnd - tStart);
-	}
-
-	if (status != GFSDK_Aftermath_CrashDump_Status_Finished)
-	{
-		std::stringstream err_msg;
-		err_msg << "Unexpected crash dump status: " << status;
-	}
+	auto tEnd = std::chrono::steady_clock::now();
+	tElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(tEnd - tStart);
 }
 
-bool Vulkan::WindowGraphicsBinding::Initialize(Window *newWindow) {
+if (status != GFSDK_Aftermath_CrashDump_Status_Finished)
+{
+	std::stringstream err_msg;
+	err_msg << "Unexpected crash dump status: " << status;
+}
+}
+
+bool Vulkan::WindowGraphicsBinding::Initialize(Window* newWindow) {
 	window = newWindow;
 	maxFramesInFlight = 3;
 
@@ -174,9 +174,31 @@ bool Vulkan::WindowGraphicsBinding::Initialize(Window *newWindow) {
 
 Vulkan::WindowGraphicsBinding::~WindowGraphicsBinding() {
 	Vulkan::Core& vkCore = Vulkan::Core::Get();
-			
-	// Delete rt imageview
-	vkDestroySwapchainKHR(vkCore.GetDevice(), swapChain, nullptr);
+	VkDevice device = vkCore.GetDevice();
+
+	for (VkFence fence : inFlightFences) {
+		vkDestroyFence(device, fence, nullptr);
+	}
+
+	for (VkSemaphore sem : imageAvailableSemaphores) {
+		vkDestroySemaphore(device, sem, nullptr);
+	}
+
+	for (VkSemaphore sem : renderFinishedSemaphores) {
+		vkDestroySemaphore(device, sem, nullptr);
+	}
+
+	vkDestroySwapchainKHR(device, swapChain, nullptr);
+
+	for (const ImageSet& imageSet : imageSets) {
+		Memory::AllocatorCore::Free(imageSet.swapChainTargetView);
+		Memory::AllocatorCore::Free(imageSet.swapChainTarget);
+		Memory::AllocatorCore::Free(imageSet.framebuffer);
+		vkDestroyFence(device, imageSet.fence, nullptr);
+	}
+
+	Memory::AllocatorCore::Free(renderPass);
+
 	vkDestroySurfaceKHR(vkCore.GetInstance(), surface, nullptr);
 }
 

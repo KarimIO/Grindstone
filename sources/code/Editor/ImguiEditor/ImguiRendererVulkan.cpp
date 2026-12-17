@@ -343,8 +343,7 @@ ImTextureID ImguiRendererVulkan::CreateTexture(std::filesystem::path path) {
 		return 0;
 	}
 
-	GraphicsAPI::ImageView* imageView = engineCore.GetGraphicsCore()->CreateImageView(textureAsset->image);
-	GraphicsAPI::Vulkan::ImageView* vkImage = static_cast<Grindstone::GraphicsAPI::Vulkan::ImageView*>(imageView);
+	GraphicsAPI::Vulkan::ImageView* vkImage = static_cast<Grindstone::GraphicsAPI::Vulkan::ImageView*>(textureAsset->imageView);
 
 	VkDescriptorSet descriptorSet = ImGui_ImplVulkan_AddTexture(vkImage->GetNativeImageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 	return (ImTextureID)descriptorSet;

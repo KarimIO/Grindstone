@@ -16,6 +16,8 @@ namespace Grindstone:: GraphicsAPI {
 	*/
 	class DescriptorSetLayout {
 	public:
+		virtual ~DescriptorSetLayout() {};
+
 		struct Binding {
 			uint32_t bindingId;
 			uint32_t count;

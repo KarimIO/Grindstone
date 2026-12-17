@@ -16,6 +16,8 @@ namespace Grindstone::GraphicsAPI {
 	*/
 	class PipelineLayout {
 	public:
+		virtual ~PipelineLayout() = default;
+		
 		struct CreateInfo {
 			std::string debugName;
 			Grindstone::Containers::DynamicArray<DescriptorSetLayoutRef> descriptorSetLayouts;

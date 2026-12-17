@@ -74,6 +74,7 @@ namespace Grindstone::GraphicsAPI {
 			uint32_t bindingCount = 0;
 		};
 	public:
+		virtual ~DescriptorSet() {};
 		virtual void ChangeBindings(const DescriptorSet::Binding* bindings, uint32_t bindingCount, uint32_t bindingOffset = 0) = 0;
 	};
 }

@@ -89,6 +89,7 @@ namespace Grindstone::GraphicsAPI {
 		Image(Image&&) noexcept = default;
 		Image& operator=(const Image&) = default;
 		Image& operator=(Image&&) noexcept = default;
+		virtual ~Image() = default;
 
 		Image(
 			const char* debugName,

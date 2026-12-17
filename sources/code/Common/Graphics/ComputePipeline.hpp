@@ -26,6 +26,7 @@ namespace Grindstone::GraphicsAPI {
 			Grindstone::GraphicsAPI::PipelineLayout* pipelineLayout = nullptr;
 		};
 
+		virtual ~ComputePipeline() {};
 		virtual void Recreate(const ComputePipeline::CreateInfo& createInfo) = 0;
 	};
 }

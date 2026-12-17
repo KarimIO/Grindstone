@@ -368,6 +368,9 @@ Vulkan::Image::~Image() {
 	VkDevice device = Vulkan::Core::Get().GetDevice();
 	vkDestroyImage(device, image, nullptr);
 	vkFreeMemory(device, imageMemory, nullptr);
+
+	image = nullptr;
+	imageMemory = nullptr;
 }
 
 void Vulkan::Image::CreateImage() {

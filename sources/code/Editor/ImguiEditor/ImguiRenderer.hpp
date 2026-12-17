@@ -12,6 +12,7 @@ namespace Grindstone {
 		class ImguiRenderer {
 		public:
 			static ImguiRenderer* Create();
+			virtual ~ImguiRenderer() = default;
 
 			virtual GraphicsAPI::CommandBuffer* GetCommandBuffer() = 0;
 			virtual bool PreRender() = 0;

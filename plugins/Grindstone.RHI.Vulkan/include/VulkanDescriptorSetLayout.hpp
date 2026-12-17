@@ -7,7 +7,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 	class DescriptorSetLayout : public Grindstone::GraphicsAPI::DescriptorSetLayout {
 	public:
 		DescriptorSetLayout(const CreateInfo& createInfo);
-		~DescriptorSetLayout();
+		virtual ~DescriptorSetLayout() override;
 		CreateInfo GetCreateInfo() const;
 		const DescriptorSetLayout::Binding& GetBinding(size_t bindingIndex) const;
 		VkDescriptorSetLayout GetInternalLayout() const;

@@ -24,7 +24,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 		Image(VkImage image, VkFormat format, const char* debugName);
 		Image(const CreateInfo& createInfo);
 		void Create();
-		virtual ~Image();
+		virtual ~Image() override;
 	public:
 		virtual VkImage GetNativeImage() const;
 		uint32_t GetWidth() const;

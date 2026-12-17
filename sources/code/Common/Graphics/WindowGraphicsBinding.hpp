@@ -19,7 +19,7 @@ namespace Grindstone::GraphicsAPI {
 	*/
 	class WindowGraphicsBinding {
 	public:
-		~WindowGraphicsBinding() {};
+		virtual ~WindowGraphicsBinding() {};
 		virtual bool Initialize(Window *window) = 0;
 		virtual void WaitForRenderingFence() = 0;
 		virtual void ImmediateSetContext() = 0;
