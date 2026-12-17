@@ -7,9 +7,6 @@ set(INC ${EDITOR_MATERIAL_IMPORTER_BASE}/include)
 
 set(EDITORMATERIALIMPORTER_SOURCES
 	${SRC}/MaterialImporter.cpp
-
-
-
 	${EDITOR_DIR}/EditorManagerInstance.cpp
 	${ENGINE_CORE_DIR}/Utils/Utilities.cpp
 	${SRC}/EntryPoint.cpp
@@ -17,12 +14,11 @@ set(EDITORMATERIALIMPORTER_SOURCES
 
 set(EDITORMATERIALIMPORTER_HEADERS
 	${INC}/MaterialImporter.hpp
-
-
-
 	${ENGINE_CORE_DIR}/Utils/Utilities.hpp
 	${INC}/pch.hpp
 )
+
+find_package(imgui CONFIG REQUIRED)
 
 find_path(FMT_INCLUDE_DIRS "fmt/format.h")
 
@@ -47,7 +43,7 @@ target_include_directories(PluginEditorMaterialImporter PUBLIC ${CODE_DIR} ${FMT
 
 target_precompile_headers(PluginEditorMaterialImporter PUBLIC ${INC}/pch.hpp)
 
-target_link_libraries(PluginEditorMaterialImporter ${CORE_LIBS} Common EditorCommon)
+target_link_libraries(PluginEditorMaterialImporter ${CORE_LIBS} Common EditorCommon imgui::imgui)
 
 message(STATUS
 "PluginEditorMaterialImporter provides CMake targets:
