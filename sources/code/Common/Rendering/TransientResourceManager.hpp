@@ -40,7 +40,10 @@ namespace Grindstone::Renderer {
 				mipLevels == other.mipLevels &&
 				arrayLayers == other.arrayLayers &&
 				depth == other.depth &&
-				format == other.format;
+				format == other.format &&
+				imageDimensions == other.imageDimensions &&
+				memoryUsage == other.memoryUsage &&
+				imageUsage == other.imageUsage;
 		}
 	};
 

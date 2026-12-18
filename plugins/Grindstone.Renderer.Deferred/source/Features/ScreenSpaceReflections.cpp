@@ -18,7 +18,7 @@ Grindstone::Renderer::ImageDescription resourceDesc{
 	.format = litHdrFormat,
 	.imageDimensions = Grindstone::GraphicsAPI::ImageDimension::Dimension2D,
 	.memoryUsage = Grindstone::GraphicsAPI::MemoryUsage::GPUOnly,
-	.imageUsage = Grindstone::GraphicsAPI::ImageUsageFlags::Storage | Grindstone::GraphicsAPI::ImageUsageFlags::Sampled
+	.imageUsage = Grindstone::GraphicsAPI::ImageUsageFlags::Storage | Grindstone::GraphicsAPI::ImageUsageFlags::Sampled | Grindstone::GraphicsAPI::ImageUsageFlags::RenderTarget
 };
 
 bool Grindstone::Renderer::ScreenSpaceReflections::FindEnvironmentMap(
