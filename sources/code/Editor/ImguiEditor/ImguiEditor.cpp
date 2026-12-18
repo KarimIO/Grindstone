@@ -259,9 +259,11 @@ void ImguiEditor::SetupColors() {
 	// Tabs
 	colors[ImGuiCol_Tab]					= ImVec4(0.1f, 0.12f, 0.14f, 1.f);
 	colors[ImGuiCol_TabHovered]				= ImVec4(0.14f, 0.168f, 0.196f, 1.f);
-	colors[ImGuiCol_TabActive]				= highlightColor0;
-	colors[ImGuiCol_TabUnfocused]			= ImVec4(0.08f, 0.09f, 0.1f, 1.f);
-	colors[ImGuiCol_TabUnfocusedActive]		= bgColor;
+	colors[ImGuiCol_TabSelected]			= highlightColor0;
+	colors[ImGuiCol_TabSelectedOverline]	= ImVec4(0.08f, 0.09f, 0.1f, 1.f);
+	colors[ImGuiCol_TabDimmed]				= ImVec4(0.08f, 0.09f, 0.1f, 1.f);
+	colors[ImGuiCol_TabDimmedSelected]		= bgColor;
+	colors[ImGuiCol_TabDimmedSelectedOverline] = bgColor;
 
 	// Docking
 	colors[ImGuiCol_DockingPreview]			= ImVec4(0.26f, 0.59f, 0.98f, 0.70f);
