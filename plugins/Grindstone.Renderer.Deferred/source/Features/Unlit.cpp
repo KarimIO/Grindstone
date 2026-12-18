@@ -31,7 +31,7 @@ void Grindstone::Renderer::Unlit::Bind(
 		const glm::mat4& viewMatrix = view.viewMatrix;
 
 		Grindstone::Renderer::RenderGraphBuilderResourceRef unlitPassRef = renderGraphBuilder.CreateGraphicsPass<Grindstone::Renderer::RenderGraphBuilderResourceRef>(
-			"Unlit Unlit",
+			"Unlit",
 			MetaRect::Swapchain(),
 			[depthImageRef=gbufferData.depthRef, sceneColorRef](Renderer::GraphicsRenderGraphBuilderPass<Grindstone::Renderer::RenderGraphBuilderResourceRef>& renderPass) -> Renderer::RenderGraphBuilderResourceRef {
 				RenderGraphBuilderResourceRef sceneColorWithUnlitRef = renderPass.ReadWriteColorAttachment(sceneColorRef);
