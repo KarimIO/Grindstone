@@ -115,7 +115,11 @@ namespace Grindstone::Containers {
 
 		~ResourceCache() {
 			TrimImmediately();
-			GPRINT_WARN(Grindstone::LogSource::EngineCore, "ResourceCache handles outlive cache for {}.", typeid(Value).name());
+#ifdef _DEBUG
+			if (!cache.empty()) {
+				GPRINT_WARN(Grindstone::LogSource::EngineCore, "ResourceCache handles outlive cache for {}: {} objects remaining.", typeid(Value).name(), cache.size());
+			}
+#endif
 		}
 
 		// If key exists in the cache, return it, if not, create it via factory.
