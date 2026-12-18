@@ -75,6 +75,10 @@ void Grindstone::Renderer::TransientResourceManager::BeginFrame() {
 		auto iter = transientImagesArray.begin();
 		while (iter != transientImagesArray.end()) {
 			if (iter->lifetime == 0) {
+				for (auto& view : iter->data.extraViews) {
+					graphicsCore->DeleteImageView(view.second);
+				}
+				graphicsCore->DeleteImageView(iter->data.defaultImageView);
 				graphicsCore->DeleteImage(iter->data.image);
 				iter = transientImagesArray.erase(iter);
 			}
