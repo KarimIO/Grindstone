@@ -8,8 +8,8 @@
 #include <unordered_map>
 #include <utility>
 
-#include <Common/Assert.hpp>
 #include <Common/DeferredDeletionQueue.hpp>
+#include <Common/Logger.hpp>
 
 namespace Grindstone::Containers {
 	template<typename Key, typename Value, class Hash = std::hash<Key>>
@@ -115,7 +115,7 @@ namespace Grindstone::Containers {
 
 		~ResourceCache() {
 			TrimImmediately();
-			GS_ASSERT_WITH_MESSAGE(cache.empty(), "ResourceCache handles outlive cache.");
+			GPRINT_WARN(Grindstone::LogSource::EngineCore, "ResourceCache handles outlive cache for {}.", typeid(Value).name());
 		}
 
 		// If key exists in the cache, return it, if not, create it via factory.

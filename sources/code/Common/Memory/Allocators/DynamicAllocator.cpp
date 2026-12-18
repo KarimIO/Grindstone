@@ -180,9 +180,15 @@ bool DynamicAllocator::Initialize(size_t size) {
 }
 
 DynamicAllocator::~DynamicAllocator() {
+#ifdef _DEBUG
+	std::string outputMsg;
+	outputMsg.reserve(64 * (nameMap.size() + 1));
+	outputMsg += "Allocator destroyed with leaked entries:\n";
 	for (auto& v : nameMap) {
-		GPRINT_INFO(LogSource::EngineCore, v.second);
+		outputMsg += std::format(" - {}\n", v.second);
 	}
+	GPRINT_WARN(LogSource::EngineCore, outputMsg.c_str());
+#endif
 
 	if (startMemory && hasAllocatedOwnMemory) {
 		free(startMemory);
