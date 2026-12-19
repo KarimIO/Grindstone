@@ -34,8 +34,8 @@ static size_t CalculatePaddingWithHeader(size_t baseAddress, size_t alignment,
 	return padding;
 }
 
-static size_t CalculateAllocatedSize(size_t baseAddress, size_t size,
-									 size_t alignment) {
+static size_t CalculateAllocatedSize(size_t baseAddress, size_t size, size_t alignment) {
+	size = std::max(kFreeHeaderSize, size);
 	size_t padding = CalculatePaddingWithHeader(baseAddress, alignment,
 												kAllocationHeaderSize);
 	std::size_t requiredSize = size + padding;
