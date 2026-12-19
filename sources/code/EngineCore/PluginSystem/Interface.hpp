@@ -83,7 +83,7 @@ namespace Grindstone {
 			virtual void RegisterWorldContextFactory(Grindstone::HashedString contextName, Grindstone::UniquePtr<Grindstone::WorldContext> (*FactoryFn)());
 			virtual void UnregisterWorldContextFactory(Grindstone::HashedString contextName);
 			virtual void RegisterRendererFeature(Grindstone::Rendering::RendererFeature* feature);
-			virtual void UnregisterRendererFeature(const char* name);
+			virtual Grindstone::Rendering::RendererFeature* UnregisterRendererFeature(const char* name);
 
 			template<typename ClassType>
 			void RegisterWorldContextFactory(Grindstone::HashedString contextName) {
@@ -107,7 +107,7 @@ namespace Grindstone {
 
 			template<typename ClassType>
 			void UnregisterRendererFeature() {
-				UnregisterRendererFeature(ClassType::GetStaticFeatureName());
+				Grindstone::Memory::AllocatorCore::Free<ClassType>(static_cast<ClassType*>(UnregisterRendererFeature(ClassType::GetStaticFeatureName())));
 			}
 
 			template<typename Asset>

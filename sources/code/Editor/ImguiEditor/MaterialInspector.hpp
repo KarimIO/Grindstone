@@ -42,6 +42,7 @@ namespace Grindstone {
 			class MaterialInspector {
 			public:
 				MaterialInspector(EngineCore* engineCore, ImguiEditor* imguiEditor);
+				~MaterialInspector();
 				void SetMaterialPath(const std::filesystem::path& materialPath);
 				void Render();
 			private:
@@ -71,6 +72,7 @@ namespace Grindstone {
 				std::vector<MaterialParameter> parameters;
 				Grindstone::GraphicsAPI::DescriptorSetLayoutRef textureDisplayDescriptorSetLayout;
 				Grindstone::GraphicsAPI::Image* missingImage = nullptr;
+				Grindstone::GraphicsAPI::ImageView* missingImageView = nullptr;
 				Grindstone::GraphicsAPI::DescriptorSet* missingImageDescriptorSet = nullptr;
 				std::vector<AssetRegistry::Entry> availablePipelineSets;
 				EngineCore* engineCore;

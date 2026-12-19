@@ -70,8 +70,7 @@ static void* JoltPhysAllocate(size_t inSize) {
 }
 static void* JoltPhysReallocate(void* inBlock, size_t inOldSize, size_t inNewSize) {
 	constexpr size_t defaultAlignment = JPH_VECTOR_ALIGNMENT;
-	// TODO: Handle Rallocate
-	return AllocatorCore::AllocateRaw(inNewSize, defaultAlignment, "Jolt Reallocation");
+	return AllocatorCore::GetAllocatorState()->dynamicAllocator.ReallocRaw(inBlock, inNewSize, defaultAlignment, "Jolt Reallocation");
 }
 static void JoltPhysFree(void* inBlock) { AllocatorCore::Free(inBlock); }
 static void* JoltPhysAlignedAllocate(size_t inSize, size_t inAlignment) { return AllocatorCore::AllocateRaw(inSize, inAlignment, "Jolt Allocation"); }
@@ -94,7 +93,7 @@ extern "C" {
 		JPH::Trace = TraceImpl;
 		JPH_IF_ENABLE_ASSERTS(JPH::AssertFailed = AssertFailedImpl;)
 
-		JPH::Factory::sInstance = new JPH::Factory();
+		JPH::Factory::sInstance = Memory::AllocatorCore::Allocate<JPH::Factory>();
 		JPH::RegisterTypes();
 
 		pluginInterface->RegisterComponent<BoxColliderComponent>();
@@ -122,6 +121,6 @@ extern "C" {
 		pluginInterface->UnregisterComponent<BoxColliderComponent>();
 
 		JPH::UnregisterTypes();
-		delete JPH::Factory::sInstance;
+		Memory::AllocatorCore::Free(JPH::Factory::sInstance);
 	}
 }

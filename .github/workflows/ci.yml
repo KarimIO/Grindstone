@@ -35,7 +35,7 @@ jobs:
 
       - name: Restore vcpkg binary cache
         id: vcpkg-cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@v6.1.0
         with:
           path: ${{ github.workspace }}/vcpkg-binary-cache
           key: vcpkg-bin-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
@@ -49,7 +49,7 @@ jobs:
         uses: lukka/run-vcpkg@v11
         with:
           vcpkgDirectory: '${{ github.workspace }}/vcpkg'
-          vcpkgGitCommitId: 'e6d62cc9ce8f8d9687df14521118f2ec3c10ee6a'
+          vcpkgGitCommitId: '97085b00efdb109e522b6a19ee6261358b3a7b31'
           runVcpkgInstall: false
 
       - name: Build with CMake

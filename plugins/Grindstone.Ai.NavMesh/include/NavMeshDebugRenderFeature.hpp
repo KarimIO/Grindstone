@@ -16,9 +16,10 @@ namespace Grindstone::Ai::RendererFeatures {
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context
 		) override;
+		virtual ~NavMeshDebug() override;
 
 	private:
 		Grindstone::AssetReference<Grindstone::GraphicsPipelineAsset> navmeshPipelineSet;
-		Grindstone::GraphicsAPI::DescriptorSet* navmeshDescriptorSet = nullptr;
+		Grindstone::GraphicsAPI::RenderPass* navmeshRenderPass = nullptr;
 	};
 }

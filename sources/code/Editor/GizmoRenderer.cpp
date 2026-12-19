@@ -613,3 +613,25 @@ void GizmoRenderer::Render(Grindstone::GraphicsAPI::CommandBuffer* commandBuffer
 		}
 	}
 }
+
+Grindstone::Editor::GizmoRenderer::~GizmoRenderer() {
+	EngineCore& engineCore = Editor::Manager::GetEngineCore();
+	GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	for (auto i : gizmoUniformBuffers) {
+		if (i != nullptr) {
+			graphicsCore->DeleteBuffer(i);
+		}
+	}
+
+	for (auto i : gizmoDescriptorSets) {
+		if (i != nullptr) {
+			graphicsCore->DeleteDescriptorSet(i);
+		}
+	}
+
+
+	graphicsCore->DeleteBuffer(gizmoShapesVertexBuffer);
+	graphicsCore->DeleteBuffer(gizmoShapesIndexBuffer);
+	graphicsCore->DeleteVertexArrayObject(gizmoShapesVao);
+}

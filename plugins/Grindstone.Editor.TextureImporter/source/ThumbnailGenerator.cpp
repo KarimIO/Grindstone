@@ -229,6 +229,7 @@ bool Grindstone::Editor::Importers::InitializeTextureThumbnailGenerator() {
 		.imageUsage = GraphicsAPI::ImageUsageFlags::RenderTarget | GraphicsAPI::ImageUsageFlags::TransferSrc,
 	};
 	thumbnailGeneratorContext.renderTargetImage = graphicsCore->CreateImage(renderTargetImageCreateInfo);
+	thumbnailGeneratorContext.renderTargetImageView = graphicsCore->CreateImageView(thumbnailGeneratorContext.renderTargetImage);
 
 	std::string_view texture2DShaderAddress = "@GRINDSTONE.EDITOR.TEXTUREIMPORTER/editorTextureThumbnailGeneratorShader";
 	thumbnailGeneratorContext.tex2dGraphicsPipelineAsset = engineCore.assetManager->GetAssetReferenceByAddress<Grindstone::GraphicsPipelineAsset>(texture2DShaderAddress);
@@ -293,5 +294,7 @@ void Grindstone::Editor::Importers::ReleaseTextureThumbnailGenerator() {
 	thumbnailGeneratorContext.cubemapGraphicsPipelineAsset.Release();
 	graphicsCore->DeleteDescriptorSet(thumbnailGeneratorContext.descriptorSet);
 	graphicsCore->DeleteCommandBuffer(thumbnailGeneratorContext.commandBuffer);
+	graphicsCore->DeleteImageView(thumbnailGeneratorContext.renderTargetImageView);
 	graphicsCore->DeleteImage(thumbnailGeneratorContext.renderTargetImage);
+	thumbnailGeneratorContext = {};
 }

@@ -16,6 +16,7 @@ namespace Grindstone::Renderer {
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context
 		) override;
+		virtual ~GroundTruthAmbientOcclusion() override;
 
 		struct ImageSet {
 			Grindstone::GraphicsAPI::Buffer* configurationBuffer = nullptr;

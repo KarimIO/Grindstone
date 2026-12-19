@@ -85,7 +85,7 @@ static Grindstone::Renderer::RenderGraphBuilderResourceRef SmaaBlendWeightCalcul
 				return;
 			}
 
-			Grindstone::GraphicsAPI::PipelineLayout* smaaPipelineLayout = smaaPipelinePass->pipelineLayout;
+			Grindstone::GraphicsAPI::PipelineLayout* smaaPipelineLayout = smaaPipelinePass->pipelineLayout.Get();
 			Grindstone::GraphicsAPI::GraphicsPipeline* smaaPipeline = smaaPipelineAsset->GetPassPipelineByName(pipelinePassName, &vertexLightPositionLayout);
 			if (smaaPipelineLayout == nullptr) {
 				return;
@@ -282,4 +282,10 @@ void Grindstone::Renderer::Smaa::Bind(
 		context.colorRef,
 		linearSampler.Get()
 	);
+}
+
+Grindstone::Renderer::Smaa::~Smaa() {
+	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+	Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+	graphicsCore->DeleteDescriptorSet(smaaDescriptorSet);
 }

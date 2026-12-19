@@ -16,6 +16,8 @@ namespace Grindstone:: GraphicsAPI {
 	*/
 	class DescriptorSetLayout {
 	public:
+		virtual ~DescriptorSetLayout() {};
+
 		struct Binding {
 			uint32_t bindingId;
 			uint32_t count;
@@ -36,7 +38,7 @@ namespace Grindstone:: GraphicsAPI {
 		};
 
 		struct CreateInfo {
-			const char* debugName = nullptr;
+			std::string debugName;
 			Grindstone::Containers::DynamicArray<Binding> bindings;
 
 			bool operator==(const CreateInfo& other) const {

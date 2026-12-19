@@ -73,8 +73,8 @@ Vulkan::DescriptorSetLayout::DescriptorSetLayout(const CreateInfo& createInfo) {
 		GPRINT_FATAL(LogSource::GraphicsAPI, "failed to create descriptor set layout!");
 	}
 
-	if (createInfo.debugName != nullptr) {
-		Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, descriptorSetLayout, createInfo.debugName);
+	if (!createInfo.debugName.empty()) {
+		Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, descriptorSetLayout, createInfo.debugName.c_str());
 	}
 	else {
 		GPRINT_FATAL(LogSource::GraphicsAPI, "Unnamed Descriptor Set Layout!");

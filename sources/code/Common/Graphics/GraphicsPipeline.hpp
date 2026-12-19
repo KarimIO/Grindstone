@@ -19,6 +19,8 @@ namespace Grindstone::GraphicsAPI {
 	*/
 	class GraphicsPipeline {
 	public:
+		virtual ~GraphicsPipeline() {};
+
 		struct ShaderStageData {
 			const char* fileName;
 			const char* content;

@@ -113,7 +113,7 @@ static void WaitForAftermathCrash() {
 		status != GFSDK_Aftermath_CrashDump_Status_CollectingDataFailed &&
 		status != GFSDK_Aftermath_CrashDump_Status_Finished &&
 		tElapsed < tdrTerminationTimeout
-	) {
+		) {
 		// Sleep 50ms and poll the status again until timeout or Aftermath finished processing the crash dump.
 		std::this_thread::sleep_for(std::chrono::milliseconds(50));
 		GFSDK_Aftermath_GetCrashDumpStatus(&status);
@@ -129,7 +129,7 @@ static void WaitForAftermathCrash() {
 	}
 }
 
-bool Vulkan::WindowGraphicsBinding::Initialize(Window *newWindow) {
+bool Vulkan::WindowGraphicsBinding::Initialize(Window* newWindow) {
 	window = newWindow;
 	maxFramesInFlight = 3;
 
@@ -174,9 +174,31 @@ bool Vulkan::WindowGraphicsBinding::Initialize(Window *newWindow) {
 
 Vulkan::WindowGraphicsBinding::~WindowGraphicsBinding() {
 	Vulkan::Core& vkCore = Vulkan::Core::Get();
-			
-	// Delete rt imageview
-	vkDestroySwapchainKHR(vkCore.GetDevice(), swapChain, nullptr);
+	VkDevice device = vkCore.GetDevice();
+
+	for (VkFence fence : inFlightFences) {
+		vkDestroyFence(device, fence, nullptr);
+	}
+
+	for (VkSemaphore sem : imageAvailableSemaphores) {
+		vkDestroySemaphore(device, sem, nullptr);
+	}
+
+	for (VkSemaphore sem : renderFinishedSemaphores) {
+		vkDestroySemaphore(device, sem, nullptr);
+	}
+
+	vkDestroySwapchainKHR(device, swapChain, nullptr);
+
+	for (const ImageSet& imageSet : imageSets) {
+		Memory::AllocatorCore::Free(imageSet.swapChainTargetView);
+		Memory::AllocatorCore::Free(imageSet.swapChainTarget);
+		Memory::AllocatorCore::Free(imageSet.framebuffer);
+		vkDestroyFence(device, imageSet.fence, nullptr);
+	}
+
+	Memory::AllocatorCore::Free(renderPass);
+
 	vkDestroySurfaceKHR(vkCore.GetInstance(), surface, nullptr);
 }
 
@@ -409,19 +431,12 @@ void Vulkan::WindowGraphicsBinding::RecreateSwapchain() {
 	int width = 0, height = 0;
 	glfwGetFramebufferSize(win, &width, &height);
 	while (width == 0 || height == 0) {
-		glfwGetFramebufferSize(win, & width, & height);
+		glfwGetFramebufferSize(win, &width, &height);
 		glfwWaitEvents();
 	}
 
 	Vulkan::Core& vkCore = Vulkan::Core::Get();
 	vkCore.WaitUntilIdle();
-
-	if (swapChain != nullptr) {
-		VkDevice device = vkCore.GetDevice();
-		vkDestroySwapchainKHR(device, swapChain, nullptr);
-		swapChain = nullptr;
-
-	}
 
 	for (size_t i = 0; i < imageSets.size(); i++) {
 		Memory::AllocatorCore::Free(imageSets[i].framebuffer);
@@ -555,8 +570,9 @@ bool Vulkan::WindowGraphicsBinding::PresentSwapchain() {
 }
 
 void Vulkan::WindowGraphicsBinding::CreateSwapChain() {
-	VkPhysicalDevice physicalDevice = Vulkan::Core::Get().GetPhysicalDevice();
-	VkDevice device = Vulkan::Core::Get().GetDevice();
+	Vulkan::Core& vkCore = Vulkan::Core::Get();
+	VkPhysicalDevice physicalDevice = vkCore.GetPhysicalDevice();
+	VkDevice device = vkCore.GetDevice();
 
 	SwapChainSupportDetails swapChainSupport = QuerySwapChainSupport(physicalDevice);
 
@@ -572,6 +588,8 @@ void Vulkan::WindowGraphicsBinding::CreateSwapChain() {
 	swapchainVulkanFormat = surfaceFormat.format;
 	swapchainFormat = TranslateFormatFromVulkan(swapchainVulkanFormat);
 
+	VkSwapchainKHR oldSwapchain = swapChain;
+
 	VkSwapchainCreateInfoKHR createInfo{
 		.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
 		.surface = surface,
@@ -580,10 +598,15 @@ void Vulkan::WindowGraphicsBinding::CreateSwapChain() {
 		.imageColorSpace = surfaceFormat.colorSpace,
 		.imageExtent = swapExtent,
 		.imageArrayLayers = 1,
-		.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
+		.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+		.preTransform = swapChainSupport.capabilities.currentTransform,
+		.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+		.presentMode = presentMode,
+		.clipped = VK_TRUE,
+		.oldSwapchain = oldSwapchain
 	};
 
-	QueueFamilyIndices indices = Vulkan::Core::Get().FindQueueFamilies(physicalDevice);
+	QueueFamilyIndices indices = vkCore.FindQueueFamilies(physicalDevice);
 	uint32_t queueFamilyIndices[] = { indices.graphicsFamily, indices.presentFamily };
 
 	if (indices.graphicsFamily != indices.presentFamily) {
@@ -595,15 +618,14 @@ void Vulkan::WindowGraphicsBinding::CreateSwapChain() {
 		createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
 	}
 
-	createInfo.preTransform = swapChainSupport.capabilities.currentTransform;
-	createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-	createInfo.presentMode = presentMode;
-	createInfo.clipped = VK_TRUE;
-
 	VkResult result = vkCreateSwapchainKHR(device, &createInfo, nullptr, &swapChain);
 	if (result != VK_SUCCESS) {
 		WaitForAftermathCrash();
 		GPRINT_FATAL(LogSource::GraphicsAPI, "Failed to create swap chain ({})!", VkResultToString(result));
+	}
+
+	if (oldSwapchain != nullptr) {
+		vkDestroySwapchainKHR(device, oldSwapchain, nullptr);
 	}
 
 	CreateRenderPass();

@@ -38,6 +38,34 @@ static Grindstone::Renderer::TransientBufferDescription ToTransient(
 	};
 }
 
+Grindstone::Renderer::TransientResourceManager::~TransientResourceManager() {
+	Grindstone::GraphicsAPI::Core* graphicsCore = Grindstone::EngineCore::GetInstance().GetGraphicsCore();
+
+	for (auto& img : images) {
+		for (auto& pool : img.second) {
+			auto& data = pool.data;
+			if (data.defaultImageView != nullptr) {
+				graphicsCore->DeleteImageView(data.defaultImageView);
+				data.defaultImageView = nullptr;
+			}
+
+			for (auto& view : data.extraViews) {
+				graphicsCore->DeleteImageView(view.second);
+				view.second = nullptr;
+			}
+			data.extraViews.clear();
+
+			if (data.image != nullptr) {
+				graphicsCore->DeleteImage(data.image);
+				data.image = nullptr;
+			}
+		}
+		img.second.clear();
+	}
+
+	images.clear();
+}
+
 void Grindstone::Renderer::TransientResourceManager::BeginFrame() {
 	Grindstone::GraphicsAPI::Core* graphicsCore = Grindstone::EngineCore::GetInstance().GetGraphicsCore();
 
@@ -47,6 +75,10 @@ void Grindstone::Renderer::TransientResourceManager::BeginFrame() {
 		auto iter = transientImagesArray.begin();
 		while (iter != transientImagesArray.end()) {
 			if (iter->lifetime == 0) {
+				for (auto& view : iter->data.extraViews) {
+					graphicsCore->DeleteImageView(view.second);
+				}
+				graphicsCore->DeleteImageView(iter->data.defaultImageView);
 				graphicsCore->DeleteImage(iter->data.image);
 				iter = transientImagesArray.erase(iter);
 			}

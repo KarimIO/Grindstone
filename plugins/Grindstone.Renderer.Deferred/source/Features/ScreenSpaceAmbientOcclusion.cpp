@@ -86,8 +86,8 @@ void Grindstone::Renderer::ScreenSpaceAmbientOcclusion::CreateSsaoKernelAndNoise
 
 	{
 		Grindstone::GraphicsAPI::Sampler::CreateInfo screenSamplerCreateInfo{
-		screenSamplerCreateInfo.debugName = "Screen Sampler",
-		screenSamplerCreateInfo.options = {
+			.debugName = "Screen Sampler",
+			.options = {
 				.wrapModeU = GraphicsAPI::TextureWrapMode::Repeat,
 				.wrapModeV = GraphicsAPI::TextureWrapMode::Repeat,
 				.wrapModeW = GraphicsAPI::TextureWrapMode::Repeat,
@@ -216,4 +216,14 @@ void Grindstone::Renderer::ScreenSpaceAmbientOcclusion::Bind(
 	);
 
 	context.blackboard.SetValue("UnblurredAmbientOcclusion", ssaoRef);
+}
+
+Grindstone::Renderer::ScreenSpaceAmbientOcclusion::~ScreenSpaceAmbientOcclusion() {
+	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+	Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+	
+	graphicsCore->DeleteBuffer(ssaoUniformBuffer);
+	graphicsCore->DeleteImage(ssaoNoiseTexture);
+	graphicsCore->DeleteImageView(ssaoNoiseTextureView);
+	graphicsCore->DeleteDescriptorSet(ssaoInputDescriptorSet);
 }

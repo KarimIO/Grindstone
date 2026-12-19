@@ -37,7 +37,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 
 	class WindowGraphicsBinding : public Grindstone::GraphicsAPI::WindowGraphicsBinding {
 	public:
-		~WindowGraphicsBinding();
+		virtual ~WindowGraphicsBinding() override;
 
 		void CreateSwapChain();
 		virtual VkSurfaceKHR GetSurface();

@@ -26,6 +26,8 @@ namespace Grindstone::Editor {
 		void SubmitPlaneGizmo(const glm::mat4& transform, glm::vec3 normal, float positionAlongNormal, glm::vec4 color = glm::vec4(1.0f));
 		void SubmitSphereGizmo(const glm::mat4& transform, float radius, glm::vec4 color = glm::vec4(1.0f));
 		void Render(Grindstone::GraphicsAPI::CommandBuffer* commandBuffer, glm::mat4 projView);
+		~GizmoRenderer();
+
 	protected:
 		std::array<Grindstone::GraphicsAPI::Buffer*, 3> gizmoUniformBuffers = {};
 		std::array<Grindstone::GraphicsAPI::DescriptorSet*, 3> gizmoDescriptorSets = {};

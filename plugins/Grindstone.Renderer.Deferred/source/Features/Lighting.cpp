@@ -49,8 +49,8 @@ void Renderer::Lighting::Initialize() {
 
 	{
 		Grindstone::GraphicsAPI::Sampler::CreateInfo screenSamplerCreateInfo{
-		screenSamplerCreateInfo.debugName = "Screen Sampler",
-		screenSamplerCreateInfo.options = {
+			.debugName = "Screen Sampler",
+			.options = {
 				.wrapModeU = GraphicsAPI::TextureWrapMode::Repeat,
 				.wrapModeV = GraphicsAPI::TextureWrapMode::Repeat,
 				.wrapModeW = GraphicsAPI::TextureWrapMode::Repeat,
@@ -281,4 +281,12 @@ void Renderer::Lighting::Bind(
 	);
 
 	context.blackboard.SetValue<RenderGraphBuilderResourceRef>("SceneColor", litPassRef);
+}
+
+Grindstone::Renderer::Lighting::~Lighting() {
+	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+	Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	graphicsCore->DeleteDescriptorSet(ambientOcclusionDescriptorSet);
+	graphicsCore->DeleteImage(currentEnvironmentMapImage);
 }

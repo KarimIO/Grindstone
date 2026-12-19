@@ -37,11 +37,12 @@ VkCommandBuffer Vulkan::CommandBuffer::GetCommandBuffer()	{
 }
 
 Vulkan::CommandBuffer::CommandBuffer(const CreateInfo& createInfo) {
-	VkDevice device = Vulkan::Core::Get().GetDevice();
+	Vulkan::Core& vkCore = Vulkan::Core::Get();
+	VkDevice device = vkCore.GetDevice();
 
 	VkCommandBufferAllocateInfo allocInfo = {};
 	allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-	allocInfo.commandPool = Vulkan::Core::Get().GetGraphicsCommandPool();
+	allocInfo.commandPool = vkCore.GetGraphicsCommandPool();
 	allocInfo.level = createInfo.secondaryInfo.isSecondary
 		? VK_COMMAND_BUFFER_LEVEL_SECONDARY
 		: VK_COMMAND_BUFFER_LEVEL_PRIMARY;
@@ -52,7 +53,7 @@ Vulkan::CommandBuffer::CommandBuffer(const CreateInfo& createInfo) {
 	}
 
 	if (createInfo.debugName != nullptr) {
-		Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_COMMAND_BUFFER, commandBuffer, createInfo.debugName);
+		vkCore.NameObject(VK_OBJECT_TYPE_COMMAND_BUFFER, commandBuffer, createInfo.debugName);
 	}
 	else {
 		GPRINT_FATAL(LogSource::GraphicsAPI, "Unnamed Command Buffer!");
@@ -82,6 +83,9 @@ Vulkan::CommandBuffer::CommandBuffer(const CreateInfo& createInfo) {
 }
 
 Vulkan::CommandBuffer::~CommandBuffer() {
+	Vulkan::Core& vkCore = Vulkan::Core::Get();
+	VkDevice device = vkCore.GetDevice();
+	vkFreeCommandBuffers(device, vkCore.GetGraphicsCommandPool(), 1u, &commandBuffer);
 }
 
 void Vulkan::CommandBuffer::BeginCommandBuffer() {

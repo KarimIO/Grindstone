@@ -27,6 +27,7 @@ namespace Grindstone::Editor {
 		void DeregisterGenerator(AssetType type, ThumbnailGenerateFn generator);
 
 		bool Initialize();
+		void Release();
 
 		Grindstone::GraphicsAPI::Image* GetThumbnailImage();
 		Grindstone::GraphicsAPI::ImageView* GetThumbnailImageView();

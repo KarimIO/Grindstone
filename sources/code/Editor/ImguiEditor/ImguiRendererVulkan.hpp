@@ -18,7 +18,7 @@ namespace Grindstone::Editor::ImguiEditor {
 	class ImguiRendererVulkan : public ImguiRenderer {
 	public:
 		ImguiRendererVulkan();
-		~ImguiRendererVulkan();
+		virtual ~ImguiRendererVulkan() override;
 
 		virtual GraphicsAPI::CommandBuffer* GetCommandBuffer() override;
 		virtual bool PreRender() override;

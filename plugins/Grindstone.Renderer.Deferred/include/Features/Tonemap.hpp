@@ -36,6 +36,7 @@ namespace Grindstone::Renderer {
 			Grindstone::Renderer::RenderGraphBuilder& renderGraphBuilder,
 			Grindstone::Renderer::RenderFrameContext& context
 		) override;
+		virtual ~Tonemap() override;
 
 	private:
 		Grindstone::AssetReference<Grindstone::GraphicsPipelineAsset> tonemapPipelineSet;

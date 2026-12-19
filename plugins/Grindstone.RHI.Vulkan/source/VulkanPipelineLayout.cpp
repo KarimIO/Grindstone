@@ -35,7 +35,7 @@ Vulkan::PipelineLayout::PipelineLayout(const Grindstone::GraphicsAPI::PipelineLa
 	};
 
 	if (vkCreatePipelineLayout(Vulkan::Core::Get().GetDevice(), &pipelineLayoutInfo, nullptr, &pipelineLayout) != VK_SUCCESS) {
-		if (createInfo.debugName != nullptr) {
+		if (!createInfo.debugName.empty()) {
 			GPRINT_FATAL(LogSource::GraphicsAPI, "Failed to create pipeline layout '{}'!", createInfo.debugName);
 		}
 		else {
@@ -44,8 +44,8 @@ Vulkan::PipelineLayout::PipelineLayout(const Grindstone::GraphicsAPI::PipelineLa
 		return;
 	}
 
-	if (createInfo.debugName != nullptr) {
-		Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_PIPELINE_LAYOUT, pipelineLayout, createInfo.debugName);
+	if (!createInfo.debugName.empty()) {
+		Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_PIPELINE_LAYOUT, pipelineLayout, createInfo.debugName.c_str());
 	}
 	else {
 		GPRINT_FATAL(LogSource::GraphicsAPI, "Unnamed Graphics Pipeline!");

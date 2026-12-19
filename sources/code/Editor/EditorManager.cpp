@@ -358,10 +358,10 @@ Manager::~Manager() {
 
 		Grindstone::Renderer::RenderingPipeline* renderingPipeline = engineCore->GetRenderingPipeline();
 		if (renderingPipeline != nullptr) {
-			renderingPipeline->UnregisterFeature<Editor::RendererFeatures::SelectionOutline>();
-			renderingPipeline->UnregisterFeature<Editor::RendererFeatures::MousePick>();
-			renderingPipeline->UnregisterFeature<Editor::RendererFeatures::Gizmos>();
-			renderingPipeline->UnregisterFeature<Editor::RendererFeatures::Grid>();
+			Grindstone::Memory::AllocatorCore::Free(renderingPipeline->UnregisterFeature<Editor::RendererFeatures::SelectionOutline>());
+			Grindstone::Memory::AllocatorCore::Free(renderingPipeline->UnregisterFeature<Editor::RendererFeatures::MousePick>());
+			Grindstone::Memory::AllocatorCore::Free(renderingPipeline->UnregisterFeature<Editor::RendererFeatures::Gizmos>());
+			Grindstone::Memory::AllocatorCore::Free(renderingPipeline->UnregisterFeature<Editor::RendererFeatures::Grid>());
 		}
 
 		Grindstone::Plugins::IPluginManager* pluginManager = engineCore->GetPluginManager();
@@ -401,6 +401,8 @@ Manager::~Manager() {
 		Plugins::Interface* pluginInterface = engineCore->GetPluginInterface();
 		Plugins::IEditorInterface* editorPluginInterface = pluginInterface->GetEditorInterface();
 		Grindstone::Memory::AllocatorCore::Free(assetLoader);
+
+		thumbnailManager.Release();
 
 		if (engineCoreLibraryHandle) {
 			using DestroyEngineFunction = void *();

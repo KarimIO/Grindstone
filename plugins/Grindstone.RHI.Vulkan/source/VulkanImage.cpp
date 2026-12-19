@@ -33,7 +33,7 @@ Vulkan::ImageView::ImageView(const ImageView::CreateInfo& createInfo) {
 	VkImage vkImage = vkImageWrapper->GetNativeImage();
 	VkFormat vkFormat = TranslateFormatToVulkan(format);
 
-	std::string imageName = "ImageView";
+	std::string displayName = "ImageView";
 	
 	if (imageUsage.Test(ImageUsageFlags::Cubemap)) {
 		if (layerCount > 6) {
@@ -89,8 +89,8 @@ Vulkan::ImageView::ImageView(const ImageView::CreateInfo& createInfo) {
 					 "failed to create texture image view!");
 	}
 
-	if (!imageName.empty()) {
-		std::string imageViewDebugName = imageName + " View";
+	if (!displayName.empty()) {
+		std::string imageViewDebugName = displayName + " View";
 		Vulkan::Core& vulkanCore = Vulkan::Core::Get();
 		vulkanCore.NameObject(VK_OBJECT_TYPE_IMAGE_VIEW, imageView, imageViewDebugName.c_str());
 	} else {
@@ -128,9 +128,8 @@ void Grindstone::GraphicsAPI::Vulkan::ImageView::UpdateImageView() {
 					 "failed to create texture image view!");
 	}
 
-	std::string imageName = "ImageView";
-	if (!imageName.empty()) {
-		std::string imageViewDebugName = imageName + " View";
+	if (!image->GetDisplayName().empty()) {
+		std::string imageViewDebugName = std::string(image->GetDisplayName()) + " View";
 		Vulkan::Core& vulkanCore = Vulkan::Core::Get();
 		vulkanCore.NameObject(VK_OBJECT_TYPE_IMAGE_VIEW, imageView, imageViewDebugName.c_str());
 	} else {
@@ -153,16 +152,16 @@ Vulkan::ImageView::~ImageView() {
 }
 
 Vulkan::Image::Image(VkImage image, VkFormat format, const char* debugName) :
-	GraphicsAPI::Image(1, 1, 1, 1, 1, 1, ImageDimension::Dimension2D, TranslateFormatFromVulkan(format), ImageUsageFlags::Sampled, MemoryUsage::GPUOnly),
-	imageName(debugName),
+	GraphicsAPI::Image(debugName, 1, 1, 1, 1, 1, 1, ImageDimension::Dimension2D, TranslateFormatFromVulkan(format), ImageUsageFlags::Sampled, MemoryUsage::GPUOnly),
 	aspect(GraphicsAPI::GetFormatDepthStencilType(this->format) == GraphicsAPI::FormatDepthStencilType::NotDepthStencil ? VK_IMAGE_ASPECT_COLOR_BIT : VK_IMAGE_ASPECT_DEPTH_BIT) {
 	UpdateNativeImage(image, format);
 
-	Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_IMAGE, image, imageName.c_str());
+	Vulkan::Core::Get().NameObject(VK_OBJECT_TYPE_IMAGE, image, displayName.c_str());
 }
 
 Vulkan::Image::Image(const CreateInfo& createInfo) :
 	GraphicsAPI::Image(
+		createInfo.debugName,
 		createInfo.width,
 		createInfo.height,
 		createInfo.depth,
@@ -173,8 +172,7 @@ Vulkan::Image::Image(const CreateInfo& createInfo) :
 		createInfo.format,
 		createInfo.imageUsage,
 		createInfo.memoryUsage
-	),
-	imageName(createInfo.debugName) {
+	) {
 	Create();
 
 	bool hasInitialData = createInfo.initialData != nullptr && createInfo.initialDataSize > 0;
@@ -226,10 +224,10 @@ void Vulkan::Image::Create() {
 
 	this->CreateImage();
 
-	if (!imageName.empty()) {
-		std::string imageMemoryDebugName = imageName + " Memory";
+	if (!displayName.empty()) {
+		std::string imageMemoryDebugName = displayName + " Memory";
 		Vulkan::Core& vulkanCore = Vulkan::Core::Get();
-		vulkanCore.NameObject(VK_OBJECT_TYPE_IMAGE, image, imageName.c_str());
+		vulkanCore.NameObject(VK_OBJECT_TYPE_IMAGE, image, displayName.c_str());
 		vulkanCore.NameObject(VK_OBJECT_TYPE_DEVICE_MEMORY, imageMemory, imageMemoryDebugName.c_str());
 	}
 	else {
@@ -370,6 +368,9 @@ Vulkan::Image::~Image() {
 	VkDevice device = Vulkan::Core::Get().GetDevice();
 	vkDestroyImage(device, image, nullptr);
 	vkFreeMemory(device, imageMemory, nullptr);
+
+	image = nullptr;
+	imageMemory = nullptr;
 }
 
 void Vulkan::Image::CreateImage() {
@@ -439,7 +440,7 @@ void Vulkan::Image::UploadData(const char* data, uint64_t dataSize) {
 	VkBuffer stagingBuffer;
 	VkDeviceMemory stagingBufferMemory;
 	CreateBuffer(
-		imageName.c_str(),
+		displayName.c_str(),
 		dataSize,
 		VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
 		VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
@@ -465,7 +466,7 @@ void Vulkan::Image::UploadData(const char* data, uint64_t dataSize) {
 	uint64_t blockSize = GetCompressedFormatBlockSize(format);
 	uint64_t pixelSize = GetFormatBytesPerPixel(format);
 
-	std::string cmdBufferDebugName = std::format("{} Upload Command Buffer", imageName.c_str());
+	std::string cmdBufferDebugName = std::format("{} Upload Command Buffer", displayName.c_str());
 	VkCommandBuffer commandBuffer = BeginSingleTimeCommands(cmdBufferDebugName.c_str());
 	uint64_t offset = 0;
 
@@ -530,7 +531,7 @@ void Vulkan::Image::UploadDataRegions(void* buffer, size_t bufferSize, ImageRegi
 	VkBuffer stagingBuffer;
 	VkDeviceMemory stagingBufferMemory;
 	CreateBuffer(
-		imageName.c_str(),
+		displayName.c_str(),
 		bufferSize,
 		VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
 		VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
@@ -543,7 +544,7 @@ void Vulkan::Image::UploadDataRegions(void* buffer, size_t bufferSize, ImageRegi
 	memcpy(mappedData, buffer, static_cast<size_t>(bufferSize));
 	vkUnmapMemory(device, stagingBufferMemory);
 
-	std::string cmdBufferDebugName = std::format("{} Upload Regions Command Buffer", imageName.c_str());
+	std::string cmdBufferDebugName = std::format("{} Upload Regions Command Buffer", displayName.c_str());
 	VkCommandBuffer commandBuffer = BeginSingleTimeCommands(cmdBufferDebugName.c_str());
 
 	VkImageMemoryBarrier preCopyBarrier = {
@@ -672,7 +673,7 @@ Grindstone::Buffer Vulkan::Image::ReadbackMemory() {
 	VkBuffer stagingBuffer;
 	VkDeviceMemory stagingBufferMemory;
 	CreateBuffer(
-		imageName.c_str(),
+		displayName.c_str(),
 		maxImageSize,
 		VK_BUFFER_USAGE_TRANSFER_DST_BIT,
 		VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
@@ -680,7 +681,7 @@ Grindstone::Buffer Vulkan::Image::ReadbackMemory() {
 		stagingBufferMemory
 	);
 
-	std::string cmdBufferDebugName = std::format("{} Readback Command Buffer", imageName.c_str());
+	std::string cmdBufferDebugName = std::format("{} Readback Command Buffer", displayName.c_str());
 	VkCommandBuffer commandBuffer = BeginSingleTimeCommands(cmdBufferDebugName.c_str());
 
 	TransitionImageLayout(

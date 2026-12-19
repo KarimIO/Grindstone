@@ -10,7 +10,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 	class PipelineLayout : public Grindstone::GraphicsAPI::PipelineLayout {
 	public:
 		PipelineLayout(const Grindstone::GraphicsAPI::PipelineLayout::CreateInfo& createInfo);
-		~PipelineLayout();
+		virtual ~PipelineLayout() override;
 		VkPipelineLayout GetPipelineLayout() const;
 	private:
 		VkPipelineLayout pipelineLayout = nullptr;

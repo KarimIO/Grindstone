@@ -52,7 +52,7 @@ namespace Grindstone::GraphicsAPI {
 	class Sampler {
 	public:
 		struct CreateInfo {
-			const char* debugName = nullptr;
+			std::string debugName;
 			SamplerOptions options;
 
 			bool operator==(const CreateInfo& o) const {

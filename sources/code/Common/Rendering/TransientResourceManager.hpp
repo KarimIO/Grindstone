@@ -40,7 +40,10 @@ namespace Grindstone::Renderer {
 				mipLevels == other.mipLevels &&
 				arrayLayers == other.arrayLayers &&
 				depth == other.depth &&
-				format == other.format;
+				format == other.format &&
+				imageDimensions == other.imageDimensions &&
+				memoryUsage == other.memoryUsage &&
+				imageUsage == other.imageUsage;
 		}
 	};
 
@@ -140,6 +143,7 @@ namespace Grindstone::Renderer {
 	class TransientResourceManager {
 	public:
 		void BeginFrame();
+		virtual ~TransientResourceManager();
 
 		TransientImageKey AcquireImage(Math::Uint2 viewportResolution, Math::Uint2 swapchainResolution, const ImageDescription& desc);
 		TransientBufferKey AcquireBuffer(const BufferDescription& desc);

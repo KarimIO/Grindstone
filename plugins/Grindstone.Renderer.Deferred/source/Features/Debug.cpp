@@ -61,8 +61,8 @@ void Grindstone::Renderer::Debug::Initialize() {
 	}
 
 	Grindstone::GraphicsAPI::Sampler::CreateInfo screenSamplerCreateInfo{
-	screenSamplerCreateInfo.debugName = "Screen Sampler",
-	screenSamplerCreateInfo.options = {
+		.debugName = "Screen Sampler",
+		.options = {
 			.wrapModeU = GraphicsAPI::TextureWrapMode::Repeat,
 			.wrapModeV = GraphicsAPI::TextureWrapMode::Repeat,
 			.wrapModeW = GraphicsAPI::TextureWrapMode::Repeat,
@@ -169,5 +169,18 @@ void Grindstone::Renderer::Debug::Bind(
 				commandBuffer->DrawVertices(3, 0, 1, 0);
 			}
 		);
+	}
+}
+
+Grindstone::Renderer::Debug::~Debug() {
+	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+	Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	for (Grindstone::GraphicsAPI::DescriptorSet*& ds : debugDataDescriptorSet) {
+		graphicsCore->DeleteDescriptorSet(ds);
+	}
+
+	for (Grindstone::GraphicsAPI::Buffer*& buff : debugDataUniformBuffer) {
+		graphicsCore->DeleteBuffer(buff);
 	}
 }

@@ -321,3 +321,16 @@ void Grindstone::Renderer::GroundTruthAmbientOcclusion::Bind(
 
 	context.blackboard.SetValue<RenderGraphBuilderResourceRef>("AmbientOcclusionBlurred", finalRef);
 }
+
+Grindstone::Renderer::GroundTruthAmbientOcclusion::~GroundTruthAmbientOcclusion() {
+	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+	Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	graphicsCore->DeleteBuffer(configurationStagingBuffer);
+	graphicsCore->DeleteDescriptorSet(stagingDescriptorSet);
+
+	for (ImageSet& imageSet : imageSets) {
+		graphicsCore->DeleteDescriptorSet(imageSet.descriptorSet);
+		graphicsCore->DeleteBuffer(imageSet.configurationBuffer);
+	}
+}

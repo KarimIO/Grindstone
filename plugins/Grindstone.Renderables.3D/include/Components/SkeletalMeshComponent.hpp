@@ -17,6 +17,8 @@ namespace Grindstone {
 	}
 
 	struct SkeletalMeshComponent {
+		static void Destroy(Grindstone::WorldContextSet& worldContextSet, entt::entity entity);
+
 		AssetReference<Mesh3dAsset> mesh;
 		Grindstone::GraphicsAPI::Buffer* vertexPositionBuffer = nullptr;
 		Grindstone::GraphicsAPI::Buffer* vertexNormalBuffer = nullptr;

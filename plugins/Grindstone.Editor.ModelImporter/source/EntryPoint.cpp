@@ -112,9 +112,9 @@ extern "C" {
 		Plugins::EditorPluginInterface* editorPluginInterface =
 			static_cast<Plugins::EditorPluginInterface*>(pluginInterface->GetEditorInterface());
 
-		ImGui::SetCurrentContext(editorPluginInterface->GetImguiContext());
 		Grindstone::Editor::Manager::SetInstance(editorPluginInterface->GetEditorInstance());
 		if (editorPluginInterface != nullptr) {
+			ImGui::SetCurrentContext(editorPluginInterface->GetImguiContext());
 			editorPluginInterface->RegisterAssetImporter(modelImporterName, Grindstone::Editor::ImporterData{
 				.importerVersion = modelImporterVersion,
 				.factory = ImportModel,

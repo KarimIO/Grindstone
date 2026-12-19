@@ -15,6 +15,7 @@ namespace Grindstone::Rendering {
 		RendererFeature(RendererFeature&& o) noexcept = delete;
 		RendererFeature& operator=(const RendererFeature& o) = delete;
 		RendererFeature& operator=(RendererFeature&& o) noexcept = delete;
+		virtual ~RendererFeature() {};
 
 		virtual void Initialize() {};
 		virtual void Bind(

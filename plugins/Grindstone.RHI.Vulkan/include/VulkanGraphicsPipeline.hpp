@@ -10,7 +10,7 @@ namespace Grindstone::GraphicsAPI::Vulkan {
 	class GraphicsPipeline : public Grindstone::GraphicsAPI::GraphicsPipeline {
 	public:
 		GraphicsPipeline(const CreateInfo& createInfo);
-		~GraphicsPipeline();
+		virtual ~GraphicsPipeline() override;
 		VkPipeline GetGraphicsPipeline() const;
 	public:
 		virtual void Bind() {};

@@ -55,8 +55,8 @@ void Grindstone::Renderer::Tonemap::Initialize() {
 
 	{
 		Grindstone::GraphicsAPI::Sampler::CreateInfo screenSamplerCreateInfo{
-		screenSamplerCreateInfo.debugName = "Screen Sampler",
-		screenSamplerCreateInfo.options = {
+			.debugName = "Screen Sampler",
+			.options = {
 				.wrapModeU = GraphicsAPI::TextureWrapMode::Repeat,
 				.wrapModeV = GraphicsAPI::TextureWrapMode::Repeat,
 				.wrapModeW = GraphicsAPI::TextureWrapMode::Repeat,
@@ -137,4 +137,17 @@ void Grindstone::Renderer::Tonemap::Bind(
 	);
 
 	context.blackboard.SetValue("Tonemapped", attachmentOutputRef);
+}
+
+Grindstone::Renderer::Tonemap::~Tonemap() {
+	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+	Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+
+	for (Grindstone::GraphicsAPI::DescriptorSet* ds : tonemapSettingsDescriptorSet) {
+		graphicsCore->DeleteDescriptorSet(ds);
+	}
+
+	for (Grindstone::GraphicsAPI::Buffer* ds : tonemapSettingsUniformBuffer) {
+		graphicsCore->DeleteBuffer(ds);
+	}
 }

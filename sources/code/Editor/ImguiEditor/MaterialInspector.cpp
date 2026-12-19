@@ -51,15 +51,23 @@ MaterialInspector::MaterialInspector(EngineCore* engineCore, ImguiEditor* imguiE
 		GraphicsAPI::ImageUsageFlags::TransferDst |
 		GraphicsAPI::ImageUsageFlags::Sampled;
 	missingImage = graphicsCore->CreateImage(blackTextureCreateInfo);
+	missingImageView = graphicsCore->CreateImageView(missingImage);
 
-	// TODO: ImageView
-	GraphicsAPI::DescriptorSet::Binding dsetBinding = GraphicsAPI::DescriptorSet::Binding::SampledImage(nullptr);
+	GraphicsAPI::DescriptorSet::Binding dsetBinding = GraphicsAPI::DescriptorSet::Binding::SampledImage(missingImageView);
 	GraphicsAPI::DescriptorSet::CreateInfo missingImageDescriptorSetCreateInfo{};
 	missingImageDescriptorSetCreateInfo.debugName = "MaterialInspector Missing Image Descriptor Set";
 	missingImageDescriptorSetCreateInfo.bindings = &dsetBinding;
 	missingImageDescriptorSetCreateInfo.bindingCount = 1;
 	missingImageDescriptorSetCreateInfo.layout = textureDisplayDescriptorSetLayout.Get();
 	missingImageDescriptorSet = graphicsCore->CreateDescriptorSet(missingImageDescriptorSetCreateInfo);
+}
+
+Grindstone::Editor::ImguiEditor::MaterialInspector::~MaterialInspector() {
+	GraphicsAPI::Core* graphicsCore = engineCore->GetGraphicsCore();
+
+	graphicsCore->DeleteImage(missingImage);
+	graphicsCore->DeleteImageView(missingImageView);
+	graphicsCore->DeleteDescriptorSet(missingImageDescriptorSet);
 }
 
 void MaterialInspector::SetMaterialPath(const std::filesystem::path& materialPath) {
@@ -71,7 +79,15 @@ void MaterialInspector::SetMaterialPath(const std::filesystem::path& materialPat
 	ReloadAvailablePipelineSets();
 
 	for (auto& sampler : pipelineSetSamplers) {
-		graphicsCore->DeleteDescriptorSet(sampler.textureDescriptorSet);
+		if (sampler.textureDescriptorSet != nullptr) {
+			engineCore->PushDeletion(
+				[dset=sampler.textureDescriptorSet]() {
+					Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+					Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+					graphicsCore->DeleteDescriptorSet(dset);
+				}
+			);
+		}
 	}
 
 	pipelineSetSamplers.clear();
@@ -257,11 +273,9 @@ void MaterialInspector::LoadMaterialSamplers(rapidjson::Value& materialSamplers)
 			}
 
 			if (shaderSampler.textureReference.IsValid() && shaderSampler.textureReference.Get() != nullptr) {
-				Grindstone::GraphicsAPI::Image* texturePtr = shaderSampler.textureReference.Get()->image;
+				Grindstone::GraphicsAPI::ImageView* imageView = shaderSampler.textureReference.Get()->imageView;
 
-				// TODO: ImageView
-				Grindstone::GraphicsAPI::DescriptorSet::Binding binding =
-					Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(nullptr);
+				Grindstone::GraphicsAPI::DescriptorSet::Binding binding = Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(imageView);
 
 				std::string debugName = "Material Importer Dset " + entry.displayName;
 				Grindstone::GraphicsAPI::DescriptorSet::CreateInfo descriptorSetCi {
@@ -323,13 +337,18 @@ void MaterialInspector::OnSelectedTexture(Uuid uuid, std::string name) {
 	hasBeenChanged = true;
 
 	selectedSampler->textureReference = engineCore->assetManager->GetAssetReferenceByUuid<Grindstone::TextureAsset>(uuid);
+	
+	engineCore->PushDeletion(
+		[dset=selectedSampler->textureDescriptorSet]() {
+			Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+			Grindstone::GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
+			graphicsCore->DeleteDescriptorSet(dset);
+		}
+	);
 
 	if (selectedSampler->textureReference.IsValid() && selectedSampler->textureReference.Get() != nullptr) {
-		Grindstone::GraphicsAPI::Image* texturePtr = selectedSampler->textureReference.Get()->image;
-
-		// TODO: ImageView
-		Grindstone::GraphicsAPI::DescriptorSet::Binding binding =
-			Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(nullptr);
+		Grindstone::GraphicsAPI::ImageView* imageView = selectedSampler->textureReference.Get()->imageView;
+		Grindstone::GraphicsAPI::DescriptorSet::Binding binding = Grindstone::GraphicsAPI::DescriptorSet::Binding::SampledImage(imageView);
 
 		Grindstone::GraphicsAPI::DescriptorSet::CreateInfo descriptorSetCi;
 		std::string debugName = "Material Importer Dset " + name;
@@ -359,7 +378,7 @@ void MaterialInspector::RenderTexture(Sampler& sampler) {
 	ImTextureID descriptor = (ImTextureID)(uint64_t)(vdset->GetDescriptorSet());
 
 	std::string imageText = (sampler.valueName + "##Img" + sampler.name);
-	ImGui::Image(descriptor, ImVec2(40.0f, 40.0f));
+	ImGui::Image(descriptor, ImVec2(80.0f, 80.0f));
 
 	std::string buttonText = (sampler.valueName + "##" + sampler.name);
 	ImVec2 buttonSize = { ImGui::GetContentRegionAvail().x, 24 };

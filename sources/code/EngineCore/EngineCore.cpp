@@ -298,6 +298,7 @@ EngineCore::~EngineCore() {
 
 	AllocatorCore::Free(componentRegistrar);
 	AllocatorCore::Free(systemRegistrar);
+	AllocatorCore::Free(&Profiler::Manager::Get());
 	Logger::GetLoggerState()->dispatcher = nullptr;
 	AllocatorCore::Free(eventDispatcher);
 	AllocatorCore::Free(Grindstone::CvarSystem::GetInstance());
