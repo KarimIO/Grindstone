@@ -1109,7 +1109,7 @@ void ModelImporter::WritePrefab() {
 			case aiLightSource_DIRECTIONAL:
 				WriteComponentHeader(output, "DirectionalLight");
 				WriteComponentKey(output, "color") << node.lightData->mColorDiffuse << ",\n";
-				WriteComponentKey(output, "sourceRadius") << "40.0\n";
+				WriteComponentKey(output, "sourceRadius") << "40.0,\n";
 				WriteComponentKey(output, "intensity") << "1.0,\n";
 				WriteComponentKey(output, "shadowResolution") << "2048.0\n";
 				WriteComponentFooter(output, false);
