@@ -52,9 +52,12 @@ void Grindstone::Logger::SetLoggerState(Grindstone::Logger::LoggerState* newLogg
 }
 
 void Grindstone::Logger::Initialize(std::filesystem::path path, Events::Dispatcher* newDispatcher) {
-	std::filesystem::create_directories(path.parent_path());
 	loggerState = new LoggerState();
-	loggerState->outputStream.open(path);
+
+	if (!path.empty()) {
+		std::filesystem::create_directories(path.parent_path());
+		loggerState->outputStream.open(path);
+	}
 	loggerState->dispatcher = newDispatcher;
 }
 

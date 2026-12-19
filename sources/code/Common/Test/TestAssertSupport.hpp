@@ -1,12 +1,15 @@
 #pragma once
 
+#include <filesystem>
 #include <gtest/gtest.h>
 
 #include <Common/Assert.hpp>
+#include <Common/Logger.hpp>
 
 class AssertEnvironment : public ::testing::Environment {
 public:
 	void SetUp() override {
+		Grindstone::Logger::Initialize(std::filesystem::path(), nullptr);
 		Grindstone::Debug::SetAssertHandler([](const Grindstone::Debug::AssertInfo& info) {
 			ADD_FAILURE_AT(info.location.file_name(), static_cast<int>(info.location.line()))
 				<< "Unexpected engine assertion: " << info.message;
