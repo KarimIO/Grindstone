@@ -21,7 +21,7 @@
 using namespace Grindstone::Editor::Importers;
 
 using BoneIndex = uint32_t;
-using VertexIndex = uint16_t;
+using VertexIndex = uint32_t;
 BoneIndex invalidBoneIndex = std::numeric_limits<BoneIndex>::max();
 
 struct BoneInfo {

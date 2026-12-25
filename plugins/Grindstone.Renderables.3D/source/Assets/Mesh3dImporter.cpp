@@ -243,9 +243,9 @@ void Mesh3dImporter::LoadMeshImportIndices(
 	GraphicsAPI::Buffer*& indexBuffer
 ) {
 	auto graphicsCore = engineCore->GetGraphicsCore();
-	std::vector<uint16_t> indices;
+	std::vector<uint32_t> indices;
 	indices.resize(header.indexCount);
-	uint64_t indexSize = header.indexCount * sizeof(uint16_t);
+	uint64_t indexSize = header.indexCount * sizeof(uint32_t);
 	memcpy(indices.data(), sourcePtr, indexSize);
 	sourcePtr += indexSize;
 
@@ -361,7 +361,7 @@ uint64_t Mesh3dImporter::GetTotalFileSize(Formats::Model::V1::Header& header) {
 		totalFileExpectedSize += header.vertexCount * header.numWeightPerBone * sizeof(float);
 	}
 
-	totalFileExpectedSize += header.indexCount * sizeof(uint16_t);
+	totalFileExpectedSize += header.indexCount * sizeof(uint32_t);
 
 	return totalFileExpectedSize;
 }
