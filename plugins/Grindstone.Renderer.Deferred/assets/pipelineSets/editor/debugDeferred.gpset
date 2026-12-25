@@ -63,13 +63,49 @@ pipelineSet "DebugDeferred" {
 				Texture2D<float4> gbufferSpecularRoughness : register(t4, space1);
 				Texture2D<uint> ambientOcclusion : register(t5, space1);
 
-				struct DebugUbo {
-					uint mode;
-					float nearDistance;
-					float farDistance;
+				struct DirectionalShadowData {
+					float4x4 shadowMatrix;
+					float4 shadowRenderArea;
 				};
 
+				struct DebugUbo {
+					uint mode;
+					float4 cameraDistances;
+					DirectionalShadowData shadowData[8];
+					float4 shadowCascadeDistances[2]; // Each component is one distance, x2 for eight distances.
+					float4x4 cameraViewMatrix;
+					uint cascadeCount;
+				};
+
+				float GetCascadeDistance(DebugUbo debugUbo, uint i) {
+					if (i < 4) {
+						return debugUbo.shadowCascadeDistances[0][i];
+					}
+					
+					return debugUbo.shadowCascadeDistances[1][i - 4];
+				}
+
+				uint GetLightCascadeByClosest(DebugUbo debugUbo, float3 position, uint cascadeCount) {
+					for (uint i = 0; i < cascadeCount; ++i) {
+						float4 clip = mul(debugUbo.shadowData[i].shadowMatrix, float4(position, 1));
+						float3 proj = clip.xyz / clip.w;
+						proj.xy = proj.xy * 0.5 + 0.5;
+
+						bool inside =
+							proj.x >= 0 && proj.x <= 1 &&
+							proj.y >= 0 && proj.y <= 1 &&
+							proj.z >= 0 && proj.z <= 1;
+
+						if (inside) {
+							return i;
+						}
+					}
+
+					return cascadeCount;
+				}
+
 				ConstantBuffer<DebugUbo> debugUbo : register(b0, space2);
+
 
 				#define RenderMode_Default 0
 				#define RenderMode_Position 1
@@ -86,6 +122,7 @@ pipelineSet "DebugDeferred" {
 				#define RenderMode_AmbientOcclusion 12
 				#define RenderMode_BentNormals 13
 				#define RenderMode_BentNormalsDiff 14
+				#define RenderMode_ShadowCascades 15
 
 				float4 mainFragment(VertexToFragment inData) : SV_TARGET0 {
 					switch (debugUbo.mode) {
@@ -111,12 +148,12 @@ pipelineSet "DebugDeferred" {
 						}
 						case RenderMode_Depth: {
 							float depth = gbufferDepth.Sample(gbufferSampler, inData.scaledFragmentTexCoord).r;
-							float linearDepth = LinearizeDepthFromNearFar(debugUbo.nearDistance, debugUbo.farDistance, depth) / debugUbo.farDistance;
+							float linearDepth = LinearizeDepthFromNearFar(debugUbo.cameraDistances[0], debugUbo.cameraDistances[1], depth) / debugUbo.cameraDistances[1];
 							return float4(linearDepth, linearDepth, linearDepth, 1);
 						}
 						case RenderMode_DepthMod: {
 							float depth = gbufferDepth.Sample(gbufferSampler, inData.scaledFragmentTexCoord).r;
-							float linearDepth = LinearizeDepthFromNearFar(debugUbo.nearDistance, debugUbo.farDistance, depth);
+							float linearDepth = LinearizeDepthFromNearFar(debugUbo.cameraDistances[0], debugUbo.cameraDistances[1], depth);
 							float modDepth = fmod(linearDepth, 1.0f);
 							return float4(modDepth, modDepth, modDepth, 1);
 						}
@@ -152,6 +189,39 @@ pipelineSet "DebugDeferred" {
 							float3 normal = ViewNormal(rendererUbo.viewMatrix, gbufferNormal.Sample(gbufferSampler, inData.scaledFragmentTexCoord).rgb);
 							float3 ao = GetViewSpaceBentNormalsFromUv(ambientOcclusion, inData.scaledFragmentTexCoord, rendererUbo.renderResolution).xyz;
 							return float4(abs(normal-ao), 1);
+						}
+						case RenderMode_ShadowCascades: {
+							if (debugUbo.cascadeCount <= 0) {
+								return float4(0,1,1,1);
+							}
+
+							
+							if (debugUbo.cascadeCount >= 8) {
+								return float4(1,0,1,1);
+							}
+
+							static const float3 debugCascadeColors[9] = {
+								float3(0,0,1),
+								float3(0,1,0),
+								float3(0,1,1),
+								float3(1,0,0),
+								float3(1,0,1),
+								float3(1,1,0),
+								float3(1,1,1),
+								float3(0.5,0.5,1),
+								float3(0,0,0)
+							};
+							
+							float depth = gbufferDepth.Sample(gbufferSampler, inData.scaledFragmentTexCoord).r;
+							float3 position = ComputeWorldSpacePosition(rendererUbo.inverseProjectionMatrix, rendererUbo.inverseViewMatrix, inData.scaledFragmentTexCoord, depth);
+
+							uint layer = GetLightCascadeByClosest(debugUbo, position, debugUbo.cascadeCount);
+							if (layer >= debugUbo.cascadeCount) {
+								return float4(0,0,0, 1);
+							}
+
+							float3 debugCascadeColor = debugCascadeColors[layer];
+							return float4(debugCascadeColor, 1);
 						}
 						default: {
 							return float4(0, 0, 0, 1);

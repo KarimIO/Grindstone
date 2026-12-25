@@ -26,6 +26,7 @@ namespace Grindstone::Renderer {
 		AmbientOcclusion,
 		BentNormals,
 		BentNormalsDiff,
+		DirectionalShadowCascades,
 		Count
 	};
 

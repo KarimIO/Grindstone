@@ -20,7 +20,8 @@ static std::vector<RenderMode> renderModes = {
 	RenderMode{ "Roughness" },
 	RenderMode{ "Ambient Occlusion" },
 	RenderMode{ "Bent Normals" },
-	RenderMode{ "Bent Normals Diff" }
+	RenderMode{ "Bent Normals Diff" },
+	RenderMode{ "Directional Shadow Cascades" }
 };
 
 void RenderingPipeline::Render(
