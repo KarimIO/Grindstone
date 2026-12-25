@@ -180,11 +180,14 @@ bool Vulkan::Core::Initialize(const Base::Core::CreateInfo& ci) {
 	CreateCommandPool();
 	CreateDescriptorPool();
 
-	VkQueryPoolCreateInfo queryPoolInfo{};
-	queryPoolInfo.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
-	queryPoolInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
-	queryPoolInfo.queryCount = static_cast<uint32_t>(1024);
-	GS_ASSERT_ENGINE(vkCreateQueryPool(device, &queryPoolInfo, nullptr, &timestampQueryPool) == VK_SUCCESS);
+	VkQueryPoolCreateInfo queryPoolInfo{
+		.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
+		.queryType = VK_QUERY_TYPE_TIMESTAMP,
+		.queryCount = static_cast<uint32_t>(1024),
+	};
+
+	[[maybe_unused]]VkResult queryPoolCreationResult = vkCreateQueryPool(device, &queryPoolInfo, nullptr, &timestampQueryPool);
+	GS_ASSERT_ENGINE(queryPoolCreationResult == VK_SUCCESS);
 
 	descriptorSetLayoutCache.SetFactory([this](const auto& ci) -> Base::DescriptorSetLayout* { return this->CreateDescriptorSetLayout(ci); });
 	descriptorSetLayoutCache.SetDeleter([this](auto ptr) { return this->DeleteDescriptorSetLayout(ptr); });
