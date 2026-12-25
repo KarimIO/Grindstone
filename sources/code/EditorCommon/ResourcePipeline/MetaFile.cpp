@@ -226,10 +226,24 @@ void MetaFile::Save(uint32_t currentImporterVersion) {
 		}
 
 		const char* content = documentStringBuffer.GetString();
-		std::ofstream file(metaFilePath);
+		std::filesystem::path tmpFile = metaFilePath.string() + ".tmp";
+		std::ofstream file(tmpFile);
+		if (file.fail()) {
+			GPRINT_INFO(LogSource::Editor, "Unable to write meta file: {}", metaFilePath.string());
+			return;
+		}
+
 		file.write(content, strlen(content));
 		file.flush();
 		file.close();
+
+		if (std::filesystem::exists(metaFilePath)) {
+			auto copyOption{std::filesystem::copy_options::update_existing};
+			std::filesystem::copy_file(tmpFile, metaFilePath, copyOption);
+			std::filesystem::remove(tmpFile);
+		} else {
+			std::filesystem::rename(tmpFile, metaFilePath);
+		}
 	}
 
 	std::filesystem::file_time_type assetWriteTime = std::filesystem::last_write_time(baseAssetPath);
