@@ -34,6 +34,8 @@ set_property(TARGET PluginEditorTextureImporter PROPERTY COMPILE_WARNING_AS_ERRO
 target_compile_features(PluginEditorTextureImporter PRIVATE cxx_std_20)
 set_target_properties(PluginEditorTextureImporter PROPERTIES FOLDER "Plugins/Editor/Importers")
 
+find_package(imgui CONFIG REQUIRED)
+
 set_target_properties(PluginEditorTextureImporter PROPERTIES
 	RUNTIME_OUTPUT_DIRECTORY "${EDITOR_TEXTURE_IMPORTER_BIN}"
 	LIBRARY_OUTPUT_DIRECTORY "${EDITOR_TEXTURE_IMPORTER_LIB}"
@@ -44,7 +46,7 @@ target_include_directories(PluginEditorTextureImporter PUBLIC ${CODE_DIR} ${STB_
 
 target_precompile_headers(PluginEditorTextureImporter PUBLIC ${INC}/pch.hpp)
 
-target_link_libraries(PluginEditorTextureImporter ${CORE_LIBS} Common EditorCommon)
+target_link_libraries(PluginEditorTextureImporter ${CORE_LIBS} Common EditorCommon imgui::imgui)
 
 message(STATUS
 "PluginEditorTextureImporter provides CMake targets:
