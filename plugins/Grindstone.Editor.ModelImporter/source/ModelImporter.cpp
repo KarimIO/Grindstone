@@ -106,8 +106,8 @@ private:
 	void AddBoneData(OutputMesh& outputMesh, unsigned int vertexId, BoneIndex boneId, float vertexWeight);
 	void InitSubmeshes(aiMesh* inputMesh, OutputMesh& outputMesh, bool hasBones);
 	void ProcessVertices(aiMesh* inputMesh, OutputMesh& outputMesh);
-	void WritePrefab();
-	void WriteMesh(size_t index, const OutputMesh& mesh);
+	bool WritePrefab();
+	bool WriteMesh(size_t index, const OutputMesh& mesh);
 };
 
 static void OutputVertexArray(std::ofstream& output, const std::vector<BoneIndex>& vertexArray) {
@@ -565,6 +565,10 @@ void ModelImporter::ProcessVertices(aiMesh* inputMesh, OutputMesh& outputMesh) {
 	const aiVector3D zeroVector(0.0f, 0.0f, 0.0f);
 
 	for (unsigned int vertexIterator = 0; vertexIterator < inputMesh->mNumVertices; vertexIterator++) {
+		GS_ASSERT(inputMesh->HasNormals());
+		GS_ASSERT(inputMesh->HasTangentsAndBitangents());
+		GS_ASSERT(inputMesh->HasPositions());
+
 		const aiVector3D* aiPos = &(inputMesh->mVertices[vertexIterator]);
 		const aiVector3D* aiNormal = &(inputMesh->mNormals[vertexIterator]);
 		const aiVector3D* aiTangent = &(inputMesh->mTangents[vertexIterator]);
@@ -883,6 +887,7 @@ void ModelImporter::Import(Grindstone::Editor::AssetRegistry& assetRegistry, Gri
 
 	Assimp::Importer importer;
 	int importFlags =
+		aiProcess_JoinIdenticalVertices |
 		aiProcess_CalcTangentSpace |
 		aiProcess_GenSmoothNormals |
 		aiProcess_Triangulate |
@@ -946,6 +951,8 @@ void ModelImporter::Import(Grindstone::Editor::AssetRegistry& assetRegistry, Gri
 	}
 
 	glm::mat4 globalInverseTransform = glm::inverse(AiMatToGlm(scene->mRootNode->mTransformation));
+
+	bool hasFailed = false;
 
 	outputMaterialUuids.resize(scene->mNumMaterials);
 	for (unsigned int materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex) {
@@ -1026,18 +1033,27 @@ void ModelImporter::Import(Grindstone::Editor::AssetRegistry& assetRegistry, Gri
 		}
 	}
 
-	importer.FreeScene();
-
 	for (size_t meshIndex = 0; meshIndex < outputMeshes.size(); meshIndex++) {
 		const OutputMesh& mesh = outputMeshes[meshIndex];
-		WriteMesh(meshIndex, mesh);
+		if (!WriteMesh(meshIndex, mesh)) {
+			hasFailed = true;
+		}
 	}
 
 	if (shouldImportScene) {
-		WritePrefab();
+		if (!WritePrefab()) {
+			hasFailed = true;
+		}
 	}
 
-	metaFile.Save(modelImporterVersion);
+	importer.FreeScene();
+
+	if (hasFailed) {
+		GPRINT_ERROR(Grindstone::LogSource::EditorImporter, "Unable to import file: {}", path.string());
+	}
+	else {
+		metaFile.Save(modelImporterVersion);
+	}
 }
 
 inline static void WriteComponentHeader(std::ofstream& output, const char* name) {
@@ -1070,7 +1086,7 @@ static std::ostream& operator<<(std::ostream& output, const aiColor3D& vector) {
 	return output;
 }
 
-void ModelImporter::WritePrefab() {
+bool ModelImporter::WritePrefab() {
 	std::string subassetName = path.filename().string();
 	size_t dotPos = subassetName.find('.');
 	if (dotPos != std::string::npos) {
@@ -1081,6 +1097,9 @@ void ModelImporter::WritePrefab() {
 
 	std::filesystem::path meshOutputPath = assetRegistry->GetCompiledAssetsPath() / outUuid.ToString();
 	std::ofstream output(meshOutputPath, std::ios::binary);
+	if (output.fail()) {
+		return false;
+	}
 
 	output << "{\n\t\"name\": \"" << subassetName << "\",\n\t\"entities\": [\n";
 	for (size_t nodeIndex = 0; nodeIndex < outputNodes.size(); ++nodeIndex) {
@@ -1195,10 +1214,11 @@ void ModelImporter::WritePrefab() {
 	}
 
 	output << "\t]\n}\n";
+	return true;
 
 }
 
-void ModelImporter::WriteMesh(size_t index, const OutputMesh& mesh) {
+bool ModelImporter::WriteMesh(size_t index, const OutputMesh& mesh) {
 	const std::string& subassetName = mesh.name;
 
 	Grindstone::Uuid outUuid = metaFile.GetOrCreateSubassetUuid(subassetName, Grindstone::AssetType::Mesh3d);
@@ -1240,7 +1260,8 @@ void ModelImporter::WriteMesh(size_t index, const OutputMesh& mesh) {
 	std::ofstream output(meshOutputPath, std::ios::binary);
 
 	if (!output.is_open()) {
-		throw std::runtime_error(std::string("Failed to open ") + meshOutputPath.string());
+		GPRINT_ERROR(Grindstone::LogSource::EditorImporter, "Failed to open {}", meshOutputPath.string());
+		return false;
 	}
 
 	//  - Output File MetaData
@@ -1269,6 +1290,7 @@ void ModelImporter::WriteMesh(size_t index, const OutputMesh& mesh) {
 	output.close();
 
 	assetManager->QueueReloadAsset(Grindstone::AssetType::Mesh3d, outUuid);
+	return true;
 }
 
 void Grindstone::Editor::Importers::ImportModel(Grindstone::Editor::AssetRegistry& assetRegistry, Grindstone::Assets::AssetManager& assetManager, const std::filesystem::path& path) {
