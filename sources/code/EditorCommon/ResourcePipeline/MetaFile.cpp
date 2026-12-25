@@ -47,11 +47,15 @@ void MetaFile::Load(AssetRegistry& assetRegistry, const std::filesystem::path& b
 	metaVersion = 0;
 	if (document.HasMember("metaFileVersion")) {
 		metaVersion = document["metaFileVersion"].GetUint();
+	} else {
+		isValid = false;
 	}
 
 	importerVersion = 0;
 	if (document.HasMember("assetImporterVersion")) {
 		importerVersion = document["assetImporterVersion"].GetUint();
+	} else {
+		isValid = false;
 	}
 
 	Uuid defaultUuid;
@@ -62,57 +66,62 @@ void MetaFile::Load(AssetRegistry& assetRegistry, const std::filesystem::path& b
 		defaultUuid = Uuid::CreateRandom();
 	}
 
-	auto subassetsArray = document["subassets"].GetArray();
-	for (
-		rapidjson::Value* elementIterator = subassetsArray.Begin();
-		elementIterator != subassetsArray.End();
-		++elementIterator
-	) {
-		rapidjson::Value& subasset = *elementIterator;
-
-		if (!subasset.HasMember("subassetIdentifier") ||
-			!subasset.HasMember("uuid")
+	if (document.HasMember("subassets")) {
+		auto subassetsArray = document["subassets"].GetArray();
+		for (
+			rapidjson::Value* elementIterator = subassetsArray.Begin();
+			elementIterator != subassetsArray.End();
+			++elementIterator
 		) {
-			isValid = false;
-			continue;
-		}
+			rapidjson::Value& subasset = *elementIterator;
 
-		std::string subassetIdentifier = subasset["subassetIdentifier"].GetString();
-		std::string displayName = subasset.HasMember("displayName")
-			? subasset["displayName"].GetString()
-			: subassetIdentifier;
+			if (!subasset.HasMember("subassetIdentifier") ||
+				!subasset.HasMember("uuid")
+			) {
+				isValid = false;
+				continue;
+			}
 
-		std::string address = subasset.HasMember("address")
-			? subasset["address"].GetString()
-			: "";
+			std::string subassetIdentifier = subasset["subassetIdentifier"].GetString();
+			std::string displayName = subasset.HasMember("displayName")
+				? subasset["displayName"].GetString()
+				: subassetIdentifier;
 
-		Uuid uuid;
-		if (!Uuid::MakeFromString(subasset["uuid"].GetString(), uuid)) {
-			continue;
-		}
+			std::string address = subasset.HasMember("address")
+				? subasset["address"].GetString()
+				: "";
 
-		AssetType assetType = AssetType::Undefined;
-		if (subasset.HasMember("type")) {
-			const char* assetTypeStr = subasset["type"].GetString();
-			assetType = GetAssetTypeFromString(assetTypeStr);
-		}
+			Uuid uuid;
+			if (!Uuid::MakeFromString(subasset["uuid"].GetString(), uuid)) {
+				continue;
+			}
 
-		if (defaultUuid == uuid) {
-			defaultSubasset.subassetIdentifier = subassetIdentifier;
-			defaultSubasset.displayName = displayName;
-			defaultSubasset.address = address;
-			defaultSubasset.uuid = uuid;
-			defaultSubasset.assetType = assetType;
+			AssetType assetType = AssetType::Undefined;
+			if (subasset.HasMember("type")) {
+				const char* assetTypeStr = subasset["type"].GetString();
+				assetType = GetAssetTypeFromString(assetTypeStr);
+			}
+
+			if (defaultUuid == uuid) {
+				defaultSubasset.subassetIdentifier = subassetIdentifier;
+				defaultSubasset.displayName = displayName;
+				defaultSubasset.address = address;
+				defaultSubasset.uuid = uuid;
+				defaultSubasset.assetType = assetType;
+			}
+			else {
+				subassets.emplace_back(
+					subassetIdentifier,
+					displayName,
+					address,
+					uuid,
+					assetType
+				);
+			}
 		}
-		else {
-			subassets.emplace_back(
-				subassetIdentifier,
-				displayName,
-				address,
-				uuid,
-				assetType
-			);
-		}
+	}
+	else {
+		isValid = false;
 	}
 
 	if (document.HasMember("importerSettings")) {
