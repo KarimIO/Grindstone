@@ -34,7 +34,6 @@ void Grindstone::SpotLightComponent::Construct(Grindstone::WorldContextSet& cxtS
 		lightUniformBufferObjectCi.bufferUsage = GraphicsAPI::BufferUsage::Uniform;
 		lightUniformBufferObjectCi.memoryUsage = GraphicsAPI::MemoryUsage::CPUToGPU;
 		lightUniformBufferObjectCi.bufferSize = sizeof(SpotLightComponent::UniformStruct);
-		spotLightComponent.uniformBufferObject = graphicsCore->CreateBuffer(lightUniformBufferObjectCi);
 
 		std::array<GraphicsAPI::DescriptorSetLayout::Binding, 1> lightLayoutBindings{};
 		lightLayoutBindings[0].bindingId = 0;
@@ -47,16 +46,21 @@ void Grindstone::SpotLightComponent::Construct(Grindstone::WorldContextSet& cxtS
 		descriptorSetLayoutCreateInfo.bindings = { &Grindstone::Memory::AllocatorCore::GetAllocatorState()->dynamicAllocator, lightLayoutBindings.data(), lightLayoutBindings.size() };
 		spotLightComponent.descriptorSetLayout = graphicsCore->GetOrCreateDescriptorSetLayoutFromCache(descriptorSetLayoutCreateInfo);
 
-		std::array<GraphicsAPI::DescriptorSet::Binding, 1> lightBindings{
-			GraphicsAPI::DescriptorSet::Binding::UniformBuffer( spotLightComponent.uniformBufferObject )
+		GraphicsAPI::DescriptorSet::CreateInfo descriptorSetCreateInfo{
+			.debugName = "Spotlight Descriptor Set",
+			.layout = spotLightComponent.descriptorSetLayout.Get(),
+			.bindingCount = 1u
 		};
 
-		GraphicsAPI::DescriptorSet::CreateInfo descriptorSetCreateInfo{};
-		descriptorSetCreateInfo.debugName = "Spotlight Descriptor Set";
-		descriptorSetCreateInfo.layout = spotLightComponent.descriptorSetLayout.Get();
-		descriptorSetCreateInfo.bindingCount = static_cast<uint32_t>(lightBindings.size());
-		descriptorSetCreateInfo.bindings = lightBindings.data();
-		spotLightComponent.descriptorSet = graphicsCore->CreateDescriptorSet(descriptorSetCreateInfo);
+		for (size_t i = 0; i < 3; ++i) {
+			spotLightComponent.uniformBufferObject[i] =
+				graphicsCore->CreateBuffer(lightUniformBufferObjectCi);
+			GraphicsAPI::DescriptorSet::Binding lightBinding = 
+				GraphicsAPI::DescriptorSet::Binding::UniformBuffer( spotLightComponent.uniformBufferObject[i] );
+
+			descriptorSetCreateInfo.bindings = &lightBinding;
+			spotLightComponent.descriptorSet[i] = graphicsCore->CreateDescriptorSet(descriptorSetCreateInfo);
+		}
 	}
 
 	{
@@ -65,7 +69,6 @@ void Grindstone::SpotLightComponent::Construct(Grindstone::WorldContextSet& cxtS
 		lightUniformBufferObjectCi.bufferUsage = GraphicsAPI::BufferUsage::Uniform;
 		lightUniformBufferObjectCi.memoryUsage = GraphicsAPI::MemoryUsage::CPUToGPU;
 		lightUniformBufferObjectCi.bufferSize = sizeof(glm::mat4);
-		spotLightComponent.shadowMapUniformBufferObject = graphicsCore->CreateBuffer(lightUniformBufferObjectCi);
 
 		GraphicsAPI::DescriptorSetLayout::Binding lightUboBindingLayout{};
 		lightUboBindingLayout.bindingId = 0;
@@ -78,14 +81,18 @@ void Grindstone::SpotLightComponent::Construct(Grindstone::WorldContextSet& cxtS
 		descriptorSetLayoutCreateInfo.bindings = { &Grindstone::Memory::AllocatorCore::GetAllocatorState()->dynamicAllocator, &lightUboBindingLayout, 1u };
 		spotLightComponent.shadowMapDescriptorSetLayout = graphicsCore->GetOrCreateDescriptorSetLayoutFromCache(descriptorSetLayoutCreateInfo);
 
-		GraphicsAPI::DescriptorSet::Binding lightUboBinding = GraphicsAPI::DescriptorSet::Binding::UniformBuffer( spotLightComponent.shadowMapUniformBufferObject );
 
 		GraphicsAPI::DescriptorSet::CreateInfo descriptorSetCreateInfo{};
 		descriptorSetCreateInfo.debugName = "Spotlight Shadow Descriptor Set";
 		descriptorSetCreateInfo.layout = spotLightComponent.shadowMapDescriptorSetLayout.Get();
 		descriptorSetCreateInfo.bindingCount = 1;
-		descriptorSetCreateInfo.bindings = &lightUboBinding;
-		spotLightComponent.shadowMapDescriptorSet = graphicsCore->CreateDescriptorSet(descriptorSetCreateInfo);
+
+		for (size_t i = 0; i < 3; ++i) {
+			spotLightComponent.shadowMapUniformBufferObject[i] = graphicsCore->CreateBuffer(lightUniformBufferObjectCi);
+			GraphicsAPI::DescriptorSet::Binding lightUboBinding = GraphicsAPI::DescriptorSet::Binding::UniformBuffer( spotLightComponent.shadowMapUniformBufferObject[i] );
+			descriptorSetCreateInfo.bindings = &lightUboBinding;
+			spotLightComponent.shadowMapDescriptorSet[i] = graphicsCore->CreateDescriptorSet(descriptorSetCreateInfo);
+		}
 	}
 }
 
@@ -97,17 +104,22 @@ void Grindstone::SpotLightComponent::Destroy(Grindstone::WorldContextSet& cxtSet
 			EngineCore& engineCore = EngineCore::GetInstance();
 			GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
 
-			graphicsCore->DeleteDescriptorSet(spotLightComponent.shadowMapDescriptorSet);
-			graphicsCore->DeleteDescriptorSet(spotLightComponent.descriptorSet);
-			graphicsCore->DeleteBuffer(spotLightComponent.shadowMapUniformBufferObject);
-			graphicsCore->DeleteBuffer(spotLightComponent.uniformBufferObject);
+			for (size_t i = 0; i < 3; ++i) {
+				graphicsCore->DeleteDescriptorSet(spotLightComponent.shadowMapDescriptorSet[i]);
+				graphicsCore->DeleteDescriptorSet(spotLightComponent.descriptorSet[i]);
+				graphicsCore->DeleteBuffer(spotLightComponent.shadowMapUniformBufferObject[i]);
+				graphicsCore->DeleteBuffer(spotLightComponent.uniformBufferObject[i]);
+			}
 		}
 	);
 
-	spotLightComponent.shadowMapDescriptorSet = nullptr;
 	spotLightComponent.shadowMapDescriptorSetLayout = nullptr;
-	spotLightComponent.descriptorSet = nullptr;
 	spotLightComponent.descriptorSetLayout = nullptr;
-	spotLightComponent.shadowMapUniformBufferObject = nullptr;
-	spotLightComponent.uniformBufferObject = nullptr;
+
+	for (size_t i = 0; i < 3; ++i) {
+		spotLightComponent.shadowMapDescriptorSet[i] = nullptr;
+		spotLightComponent.descriptorSet[i] = nullptr;
+		spotLightComponent.shadowMapUniformBufferObject[i] = nullptr;
+		spotLightComponent.uniformBufferObject[i] = nullptr;
+	}
 }

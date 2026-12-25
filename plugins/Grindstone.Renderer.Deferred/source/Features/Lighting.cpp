@@ -221,11 +221,11 @@ void Renderer::Lighting::Bind(
 								.outerAngle = glm::cos(glm::radians(spotLightComponent.outerAngle)),
 								.shadowRenderArea = spotLightComponent.shadowRenderArea
 							};
-							spotLightComponent.uniformBufferObject->UploadData(&lightStruct);
+							spotLightComponent.uniformBufferObject[cxt.swapchainIndex]->UploadData(&lightStruct);
 
 							cmd->BindGraphicsDescriptorSet(
 								spotLightPipelineLayout,
-								&spotLightComponent.descriptorSet,
+								&spotLightComponent.descriptorSet[cxt.swapchainIndex],
 								2u, // Offset
 								1u // Count
 							);
@@ -264,11 +264,11 @@ void Renderer::Lighting::Bind(
 								lightStruct.shadowData[i].shadowRenderArea = directionalLightComponent.shadowRenderArea[i];
 							}
 
-							directionalLightComponent.uniformBufferObject->UploadData(&lightStruct);
+							directionalLightComponent.imageSets[cxt.swapchainIndex].uniformBufferObject->UploadData(&lightStruct);
 
 							cmd->BindGraphicsDescriptorSet(
 								directionalLightPipelineLayout,
-								&directionalLightComponent.descriptorSet,
+								&directionalLightComponent.imageSets[cxt.swapchainIndex].descriptorSet,
 								2u, // Offset
 								1u // Count
 							);

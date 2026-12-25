@@ -41,12 +41,12 @@ namespace Grindstone {
 		float outerAngle = 90.0f;
 		Math::Rect2D shadowRenderArea;
 
-		GraphicsAPI::Buffer* uniformBufferObject = nullptr;
-		GraphicsAPI::DescriptorSet* descriptorSet = nullptr;
+		std::array<GraphicsAPI::Buffer*, 3> uniformBufferObject;
+		std::array<GraphicsAPI::DescriptorSet*, 3> descriptorSet;
 		GraphicsAPI::DescriptorSetLayoutRef descriptorSetLayout;
 
-		GraphicsAPI::Buffer* shadowMapUniformBufferObject = nullptr;
-		GraphicsAPI::DescriptorSet* shadowMapDescriptorSet = nullptr;
+		std::array<GraphicsAPI::Buffer*, 3> shadowMapUniformBufferObject;
+		std::array<GraphicsAPI::DescriptorSet*, 3> shadowMapDescriptorSet;
 		GraphicsAPI::DescriptorSetLayoutRef shadowMapDescriptorSetLayout;
 
 		REFLECT("SpotLight")
