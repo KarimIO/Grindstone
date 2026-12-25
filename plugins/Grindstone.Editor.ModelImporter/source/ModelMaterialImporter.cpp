@@ -17,7 +17,7 @@ static void ImportTextureAndMakeOutputStr(Grindstone::Editor::AssetRegistry& ass
 	arr.push_back("\t\t\"" + textureName + "\": \"" + textureUuid.ToString());
 }
 
-static void CreateStandardOrCutoutMaterial(Grindstone::Editor::AssetRegistry& assetRegistry, StandardMaterialCreateInfo& createInfo, std::filesystem::path outputPath, bool isCutout) {
+static void CreateStandardOrCutoutMaterial(Grindstone::Editor::AssetRegistry& assetRegistry, StandardMaterialCreateInfo& createInfo, std::filesystem::path outputPath) {
 	std::filesystem::path p = outputPath;
 
 	std::ofstream output(outputPath);
@@ -26,8 +26,11 @@ static void CreateStandardOrCutoutMaterial(Grindstone::Editor::AssetRegistry& as
 
 	output << "\t\"name\": \"" << createInfo.materialName << "\",\n";
 
-	if (isCutout) {
-		output << "\t\"shader\": \"cutout\",\n";
+	if (createInfo.alphaMode == AlphaMode::Blend) {
+		output << "\t\"shader\": \"71c8a859-dd91-4dc5-9e77-5315282a7a55\",\n";
+	}
+	else if (createInfo.alphaMode == AlphaMode::Cutoff) {
+		output << "\t\"shader\": \"7377f906-24a0-4052-ae48-e4c0a2cd3d4f\",\n";
 	}
 	else {
 		output << "\t\"shader\": \"ad5ad34e-2017-487d-b2c3-489e26e63b3e\",\n";
@@ -44,8 +47,8 @@ static void CreateStandardOrCutoutMaterial(Grindstone::Editor::AssetRegistry& as
 		std::vector<std::string> textures;
 		ImportTextureAndMakeOutputStr(assetRegistry, "albedoTexture", createInfo.albedoPath, textures);
 		ImportTextureAndMakeOutputStr(assetRegistry, "normalTexture", createInfo.normalPath, textures);
-		ImportTextureAndMakeOutputStr(assetRegistry, "metalnessTexture", createInfo.specularPath, textures);
-		ImportTextureAndMakeOutputStr(assetRegistry, "roughnessTexture", createInfo.roughnessPath, textures);
+		ImportTextureAndMakeOutputStr(assetRegistry, "occlusionRoughnessMetalnessTexture", createInfo.occlusionRoughnessMetalnessPath, textures);
+		ImportTextureAndMakeOutputStr(assetRegistry, "emissiveTexture", createInfo.emissivePath, textures);
 
 		for (size_t i = 0; i < textures.size(); ++i) {
 			output << textures[i];
@@ -65,9 +68,5 @@ static void CreateStandardOrCutoutMaterial(Grindstone::Editor::AssetRegistry& as
 }
 
 void Grindstone::Editor::Importers::CreateStandardMaterial(Grindstone::Editor::AssetRegistry& assetRegistry, StandardMaterialCreateInfo& ci, std::filesystem::path path) {
-	CreateStandardOrCutoutMaterial(assetRegistry, ci, path, false);
-}
-
-void Grindstone::Editor::Importers::CreateCutoutMaterial(Grindstone::Editor::AssetRegistry& assetRegistry, StandardMaterialCreateInfo& ci, std::filesystem::path path) {
-	CreateStandardOrCutoutMaterial(assetRegistry, ci, path, true);
+	CreateStandardOrCutoutMaterial(assetRegistry, ci, path);
 }

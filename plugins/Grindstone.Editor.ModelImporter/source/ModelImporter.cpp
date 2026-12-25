@@ -1,21 +1,18 @@
+#include <fstream>
 #include <iostream>
 #include <string>
-#include <fstream>
-#include <chrono>
 
+#include <assimp/GltfMaterial.h>
 #include <assimp/Importer.hpp>
-#include <assimp/scene.h>
 #include <assimp/postprocess.h>
-
-#include <glm/glm.hpp>
+#include <assimp/scene.h>
 
 #include <Common/Formats/Animation.hpp>
 #include <Common/Formats/Rig.hpp>
-#include <EditorCommon/ResourcePipeline/MetaFile.hpp>
 #include <Common/Logger.hpp>
-#include <EngineCore/Assets/AssetManager.hpp>
-#include <EngineCore/Utils/Utilities.hpp>
 #include <Editor/EditorManager.hpp>
+#include <EditorCommon/ResourcePipeline/MetaFile.hpp>
+#include <EngineCore/Assets/AssetManager.hpp>
 
 #include <Grindstone.Editor.ModelImporter/include/ModelImporter.hpp>
 #include <Grindstone.Editor.ModelImporter/include/ModelMaterialImporter.hpp>
@@ -447,6 +444,24 @@ static void JoinMeshBones(const aiMesh* mesh, std::map<std::string, BoneInfo>& s
 	}
 }
 
+static bool TryGetExplicitAlphaMode(aiMaterial* material, AlphaMode& mode) {
+	aiString modeString;
+	if (material->Get(AI_MATKEY_GLTF_ALPHAMODE, modeString) != AI_SUCCESS) {
+		mode = AlphaMode::Opaque;
+		return false;
+	}
+
+	if (strcmp(modeString.C_Str(), "MASK") == 0) {
+		mode = AlphaMode::Cutoff;
+	} else if (strcmp(modeString.C_Str(), "BLEND") == 0) {
+		mode = AlphaMode::Blend;
+	} else {
+		mode = AlphaMode::Opaque;
+	}
+
+	return true;
+}
+
 void ModelImporter::ProcessMaterial(size_t materialIndex, aiMaterial* inputMaterial) {
 	aiString Path;
 	StandardMaterialCreateInfo newMaterial;
@@ -456,26 +471,59 @@ void ModelImporter::ProcessMaterial(size_t materialIndex, aiMaterial* inputMater
 
 	if (name.length == 0) {
 		name = "Material_" + std::to_string(materialIndex);
+	} else {
+		name = std::string("Material_") + name.C_Str();
 	}
 
+	TryGetExplicitAlphaMode(inputMaterial, newMaterial.alphaMode);
+	
 	newMaterial.albedoPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_DIFFUSE);
-	newMaterial.normalPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_NORMALS);
-	newMaterial.specularPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_METALNESS);
-	newMaterial.roughnessPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_SHININESS);
+	newMaterial.normalPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_NORMAL_CAMERA);
+	if (newMaterial.normalPath.empty()) {
+		newMaterial.normalPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_NORMALS);
+	}
+	newMaterial.emissivePath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_EMISSION_COLOR);
+	if (newMaterial.emissivePath.empty()) {
+		newMaterial.emissivePath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_EMISSIVE);
+	}
+
+	std::array<aiTextureType, 6> ormTextureTypes = {
+		aiTextureType_DIFFUSE_ROUGHNESS,
+		aiTextureType_METALNESS,
+		aiTextureType_SPECULAR,
+		aiTextureType_SHININESS, 
+		aiTextureType_AMBIENT,
+		aiTextureType_UNKNOWN
+	};
+
+	for (aiTextureType textureType : ormTextureTypes) {
+		newMaterial.occlusionRoughnessMetalnessPath = GetTexturePath(baseFolderPath, inputMaterial, textureType);
+		if (!newMaterial.occlusionRoughnessMetalnessPath.empty()) {
+			break;
+		}
+	}
 
 	aiColor4D diffuse_color;
 	if (AI_SUCCESS == aiGetMaterialColor(inputMaterial, AI_MATKEY_COLOR_DIFFUSE, &diffuse_color)) {
 		memcpy(&newMaterial.albedoColor, &diffuse_color, sizeof(float) * 4);
 	}
 
-	aiColor4D metalness;
-	if (AI_SUCCESS == aiGetMaterialColor(inputMaterial, AI_MATKEY_COLOR_SPECULAR, &metalness)) {
-		newMaterial.metalness = metalness.r;
+	aiColor4D metalnessColor;
+	float metalnessFactor;
+	if (AI_SUCCESS == aiGetMaterialFloat(inputMaterial, AI_MATKEY_METALLIC_FACTOR, &metalnessFactor)) {
+		newMaterial.metalness = metalnessFactor;
+	}
+	else if (AI_SUCCESS == aiGetMaterialColor(inputMaterial, AI_MATKEY_COLOR_SPECULAR, &metalnessColor)) {
+		newMaterial.metalness = metalnessColor.r;
 	}
 
-	aiColor4D roughness;
-	if (AI_SUCCESS == aiGetMaterialColor(inputMaterial, AI_MATKEY_COLOR_AMBIENT, &roughness)) {
-		newMaterial.roughness = roughness.r;
+	aiColor4D roughnessColor;
+	float roughnessFactor;
+	if (AI_SUCCESS == aiGetMaterialFloat(inputMaterial, AI_MATKEY_ROUGHNESS_FACTOR, &roughnessFactor)) {
+		newMaterial.roughness = roughnessFactor;
+	}
+	else if (AI_SUCCESS == aiGetMaterialColor(inputMaterial, AI_MATKEY_COLOR_AMBIENT, &roughnessColor)) {
+		newMaterial.roughness = roughnessColor.r;
 	}
 
 	newMaterial.materialName = name.C_Str();
