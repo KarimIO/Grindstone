@@ -8,9 +8,6 @@ set(INC ${EDITOR_MODEL_IMPORTER_BASE}/include)
 set(EDITORMODELIMPORTER_SOURCES
 	${SRC}/ModelImporter.cpp
 	${SRC}/ModelMaterialImporter.cpp
-
-
-
 	${EDITOR_DIR}/EditorManagerInstance.cpp
 	${ENGINE_CORE_DIR}/Utils/Utilities.cpp
 	${SRC}/EntryPoint.cpp
@@ -19,9 +16,6 @@ set(EDITORMODELIMPORTER_SOURCES
 set(EDITORMODELIMPORTER_HEADERS
 	${INC}/ModelImporter.hpp
 	${INC}/ModelMaterialImporter.hpp
-
-
-
 	${ENGINE_CORE_DIR}/Utils/Utilities.hpp
 	${INC}/pch.hpp
 )

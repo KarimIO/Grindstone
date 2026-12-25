@@ -16,6 +16,9 @@ using namespace Grindstone::Editor::Importers;
 
 Grindstone::ConstHashedString modelImporterName = "ModelImporter";
 
+// TODO: This is a workaround because the plugin is not registered at the right time.
+Plugins::EditorPluginInterface* editorPluginInterface = nullptr;
+
 struct ModelImporterRendererState {
 	Grindstone::Editor::MetaFile metaFile;
 	std::filesystem::path path;
@@ -38,6 +41,8 @@ static void* OnSetupModelImporterRenderer(const std::filesystem::path& path) {
 	ModelImporterRendererState* payload = Grindstone::Memory::AllocatorCore::Allocate<ModelImporterRendererState>();
 	payload->metaFile = Grindstone::Editor::Manager::GetInstance().GetAssetRegistry().GetMetaFileByPath(path);
 	payload->path = path;
+
+	ImGui::SetCurrentContext(editorPluginInterface->GetImguiContext());
 
 	Grindstone::Editor::ImporterSettings& settings = payload->metaFile.GetImporterSettings();
 	payload->shouldImportScene = settings.Get("ImportScene", true);
@@ -103,13 +108,19 @@ static void OnCleanupModelImporterRenderer(void* payload) {
 	Grindstone::Memory::AllocatorCore::Free(state);
 }
 
+const char* supportedFormats[] = {
+	"fbx", "gltf", "glb", "dae", "xml", "zae", "obj", "stl", "3ds", "ase", "blend", "x",
+	"ac", "ms3d", "lwo", "lws", "lxo", "stl",
+	"ply", "cob", "scn", "3mf", "ogex", "amf", "ifc"
+};
+
 extern "C" {
 	EDITOR_MODEL_IMPORTER_EXPORT void InitializeModule(Plugins::Interface* pluginInterface) {
 		Grindstone::HashedString::SetHashMap(pluginInterface->GetHashedStringMap());
 		Grindstone::Logger::SetLoggerState(pluginInterface->GetLoggerState());
 		Grindstone::Memory::AllocatorCore::SetAllocatorState(pluginInterface->GetAllocatorState());
 
-		Plugins::EditorPluginInterface* editorPluginInterface =
+		editorPluginInterface =
 			static_cast<Plugins::EditorPluginInterface*>(pluginInterface->GetEditorInterface());
 
 		Grindstone::Editor::Manager::SetInstance(editorPluginInterface->GetEditorInstance());
@@ -122,9 +133,10 @@ extern "C" {
 				.onMenuRender = OnRenderModelImporterRenderer,
 				.onMenuCleanup = OnCleanupModelImporterRenderer
 			});
-			editorPluginInterface->MapExtensionToImporterType("fbx", modelImporterName);
-			editorPluginInterface->MapExtensionToImporterType("dae", modelImporterName);
-			editorPluginInterface->MapExtensionToImporterType("obj", modelImporterName);
+
+			for (const char* ext : supportedFormats) {
+				editorPluginInterface->MapExtensionToImporterType(ext, modelImporterName);
+			}
 		}
 	}
 
@@ -133,9 +145,9 @@ extern "C" {
 			static_cast<Plugins::EditorPluginInterface*>(pluginInterface->GetEditorInterface());
 
 		if (editorPluginInterface != nullptr) {
-			editorPluginInterface->UnmapExtensionToImporterType("fbx");
-			editorPluginInterface->UnmapExtensionToImporterType("dae");
-			editorPluginInterface->UnmapExtensionToImporterType("obj");
+			for (const char* ext : supportedFormats | std::views::reverse) {
+				editorPluginInterface->MapExtensionToImporterType(ext, modelImporterName);
+			}
 			editorPluginInterface->DeregisterAssetImporter(modelImporterName);
 		}
 	}
