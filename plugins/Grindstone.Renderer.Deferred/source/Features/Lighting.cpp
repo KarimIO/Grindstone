@@ -127,7 +127,7 @@ void Renderer::Lighting::Bind(
 			renderPass.ReadSampledImage(gbufferData.specularRoughnessRef);
 			renderPass.ReadSampledImage(shadowAtlasRef);
 			renderPass.ReadSampledImage(ambientOcclusionRef);
-			RenderGraphBuilderResourceRef litImgRef = renderPass.WriteColorAttachment(attachmentlighting, GraphicsAPI::LoadOp::Clear, GraphicsAPI::ClearColor(0.0f, 0.0f, 0.0f, 1.0f));
+			RenderGraphBuilderResourceRef litImgRef = renderPass.ReadWriteColorAttachment(gbufferData.sceneColorRef);
 
 			return litImgRef;
 		},
@@ -258,8 +258,9 @@ void Renderer::Lighting::Bind(
 							};
 
 							for (size_t i = 0; i < 8; ++i) {
+								glm::mat4 projView = directionalLightComponent.shadowProjViewMatrix[i];;
 								lightStruct.cascadeDistances[i] = directionalLightComponent.cascadeDistances[i];
-								lightStruct.shadowData[i].shadowMatrix = directionalLightComponent.shadowProjViewMatrix[i];
+								lightStruct.shadowData[i].shadowMatrix = projView;
 								lightStruct.shadowData[i].shadowRenderArea = directionalLightComponent.shadowRenderArea[i];
 							}
 

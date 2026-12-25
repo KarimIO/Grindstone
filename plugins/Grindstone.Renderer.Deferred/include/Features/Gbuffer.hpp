@@ -11,6 +11,7 @@ namespace Grindstone::Renderer {
 		RenderGraphBuilderResourceRef normalRef;
 		RenderGraphBuilderResourceRef specularRoughnessRef;
 		RenderGraphBuilderResourceRef depthRef;
+		RenderGraphBuilderResourceRef sceneColorRef;
 	};
 
 	class Gbuffer : public Rendering::RendererFeature {
