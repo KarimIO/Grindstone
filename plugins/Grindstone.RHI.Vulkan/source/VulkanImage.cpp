@@ -359,18 +359,29 @@ void Vulkan::Image::Resize(uint32_t newWidth, uint32_t newHeight) {
 	height = newHeight;
 
 	VkDevice device = Vulkan::Core::Get().GetDevice();
-	vkDestroyImage(device, image, nullptr);
-	vkFreeMemory(device, imageMemory, nullptr);
+	if (image == nullptr) {
+		vkDestroyImage(device, image, nullptr);
+		image = nullptr;
+	}
+
+	if (imageMemory == nullptr) {
+		vkFreeMemory(device, imageMemory, nullptr);
+		imageMemory = nullptr;
+	}
 	Create();
 }
 
 Vulkan::Image::~Image() {
 	VkDevice device = Vulkan::Core::Get().GetDevice();
-	vkDestroyImage(device, image, nullptr);
-	vkFreeMemory(device, imageMemory, nullptr);
+	if (image == nullptr) {
+		vkDestroyImage(device, image, nullptr);
+		image = nullptr;
+	}
 
-	image = nullptr;
-	imageMemory = nullptr;
+	if (imageMemory == nullptr) {
+		vkFreeMemory(device, imageMemory, nullptr);
+		imageMemory = nullptr;
+	}
 }
 
 void Vulkan::Image::CreateImage() {
