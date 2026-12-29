@@ -173,10 +173,10 @@ static std::tuple<glm::mat4, glm::mat4> GenerateCascadeMatrixFromCorners(
 		up = glm::vec3(0, 0, 1);
 	}
 
-	const float zMultiplier = 32.0f;
+	const float zMultiplier = 64.0f;
 
 	const glm::mat4 lightView = glm::lookAt(
-		cameraFrustumCenter - lightDir * cascadeSphereRadius * 2.0f,
+		cameraFrustumCenter - lightDir * cascadeSphereRadius * 8.0f,
 		cameraFrustumCenter,
 		up
 	);
