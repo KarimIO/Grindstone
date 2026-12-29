@@ -26,7 +26,10 @@ static void CreateStandardOrCutoutMaterial(Grindstone::Editor::AssetRegistry& as
 
 	output << "\t\"name\": \"" << createInfo.materialName << "\",\n";
 
-	if (createInfo.alphaMode == AlphaMode::Blend) {
+	if (createInfo.doubleSided) {
+		output << "\t\"shader\": \"e8a4f2bf-9bca-46d5-a28e-7aa8344be341\",\n";
+	}
+	else if (createInfo.alphaMode == AlphaMode::Blend) {
 		output << "\t\"shader\": \"71c8a859-dd91-4dc5-9e77-5315282a7a55\",\n";
 	}
 	else if (createInfo.alphaMode == AlphaMode::Cutoff) {

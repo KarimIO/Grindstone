@@ -13,6 +13,7 @@
 #include <Editor/EditorManager.hpp>
 #include <EditorCommon/ResourcePipeline/MetaFile.hpp>
 #include <EngineCore/Assets/AssetManager.hpp>
+#include <EngineCore/Utils/Utilities.hpp>
 
 #include <Grindstone.Editor.ModelImporter/include/ModelImporter.hpp>
 #include <Grindstone.Editor.ModelImporter/include/ModelMaterialImporter.hpp>
@@ -475,7 +476,15 @@ void ModelImporter::ProcessMaterial(size_t materialIndex, aiMaterial* inputMater
 		name = std::string("Material_") + name.C_Str();
 	}
 
+	std::string nameStr(name.C_Str());
+
+	std::string nameToLower = Grindstone::Utils::ToLower(nameStr);
+
 	TryGetExplicitAlphaMode(inputMaterial, newMaterial.alphaMode);
+
+	bool doubleSided = false;
+	aiReturn hasDoubleSided = inputMaterial->Get(AI_MATKEY_TWOSIDED, doubleSided);
+	newMaterial.doubleSided = doubleSided != 0 || (nameToLower.find("doublesided") != std::string::npos || nameToLower.find("twosided") != std::string::npos);
 	
 	newMaterial.albedoPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_DIFFUSE);
 	newMaterial.normalPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_NORMAL_CAMERA);

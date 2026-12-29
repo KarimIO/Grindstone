@@ -18,6 +18,7 @@ namespace Grindstone::Editor::Importers {
 		float albedoColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 		float metalness = 0.0f;
 		float roughness = 0.5f;
+		bool doubleSided = true;
 		AlphaMode alphaMode = AlphaMode::Opaque;
 	};
 
