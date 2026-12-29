@@ -258,7 +258,7 @@ void Renderer::Lighting::Bind(
 							};
 
 							for (size_t i = 0; i < 8; ++i) {
-								glm::mat4 projView = directionalLightComponent.shadowProjViewMatrix[i];;
+								glm::mat4 projView = directionalLightComponent.shadowProjViewMatrix[i];
 								lightStruct.cascadeDistances[i] = directionalLightComponent.cascadeDistances[i];
 								lightStruct.shadowData[i].shadowMatrix = projView;
 								lightStruct.shadowData[i].shadowRenderArea = directionalLightComponent.shadowRenderArea[i];
@@ -268,7 +268,9 @@ void Renderer::Lighting::Bind(
 
 							cmd->BindGraphicsDescriptorSet(
 								directionalLightPipelineLayout,
-								&directionalLightComponent.imageSets[cxt.swapchainIndex].descriptorSet,
+								&directionalLightComponent
+									 .imageSets[cxt.swapchainIndex]
+									 .descriptorSet,
 								2u, // Offset
 								1u // Count
 							);

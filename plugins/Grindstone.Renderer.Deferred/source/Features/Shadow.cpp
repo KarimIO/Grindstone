@@ -173,10 +173,10 @@ static std::tuple<glm::mat4, glm::mat4> GenerateCascadeMatrixFromCorners(
 		up = glm::vec3(0, 0, 1);
 	}
 
-	const float zMultiplier = 128.0f;
+	const float zMultiplier = 32.0f;
 
 	const glm::mat4 lightView = glm::lookAt(
-		cameraFrustumCenter - lightDir * cascadeSphereRadius * 16.0f,
+		cameraFrustumCenter - lightDir * cascadeSphereRadius * 2.0f,
 		cameraFrustumCenter,
 		up
 	);
@@ -494,7 +494,7 @@ void Grindstone::Renderer::Shadow::Bind(
 						cascadeDistances[cascadeIndex] = GetCascadePlane(cascadeIndex, cascadeCount - 1);
 					}
 
-					const Math::Float3 lightDirection = entity.GetWorldForward();
+					const Math::Float3 lightDirection = entity.GetLocalForward();
 					for (size_t cascadeIndex = 0; cascadeIndex < cascadeCount; ++cascadeIndex) {
 						auto [lightProjectionMatrix, lightViewMatrix] = GenerateCascadeProjectionViewMatrix(
 							cameraFrustumCorners,

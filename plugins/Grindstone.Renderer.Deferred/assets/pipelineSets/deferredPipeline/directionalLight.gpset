@@ -167,7 +167,7 @@ pipelineSet "Directional Light" inherits "DeferredLighting" {
 					float2 resolution;
 					float levels;
 					shadowMap.GetDimensions(0, resolution.x, resolution.y, levels);
-					float2 texelSize = 1.0f / (resolution * shadowData.shadowRenderArea.zw);
+					float2 texelSize = 1.0f / resolution;
 					static const float pcfKernelSize = 1.0f;
 					float shadow = 0.0f;
 
@@ -181,7 +181,7 @@ pipelineSet "Directional Light" inherits "DeferredLighting" {
 
 						float2 shadowUv = (projCoords.xy * shadowData.shadowRenderArea.zw) + shadowData.shadowRenderArea.xy;
 						shadowUv = clamp(shadowUv, shadowData.shadowRenderArea.xy + texelSize * 2.0f, shadowData.shadowRenderArea.xy + shadowData.shadowRenderArea.zw - texelSize * 2.0f);
-						float pcfDepth = shadowMap.Sample(gbufferSampler, shadowUv + offset * texelSize).r;
+						float pcfDepth = shadowMap.SampleLevel(gbufferSampler, shadowUv + offset * texelSize, 0).r;
 						bool isInLight = pcfDepth + bias >= pixelDepth;
 						shadow += isInLight ? 1.0f : 0.0f;
 					}
@@ -189,15 +189,12 @@ pipelineSet "Directional Light" inherits "DeferredLighting" {
 					shadow = shadow / 16;
 #else
 					float2 shadowUv = (projCoords.xy * shadowData.shadowRenderArea.zw) + shadowData.shadowRenderArea.xy;
-					float pcfDepth = shadowMap.Sample(gbufferSampler, shadowUv).r;
+					float pcfDepth = shadowMap.SampleLevel(gbufferSampler, shadowUv, 0).r;
 					bool isInLight = pcfDepth + bias >= pixelDepth;
 					float shadow = isInLight ? 1.0f : 0.0f;
 #endif
 
-					bool isInMap = all(projCoords >= 0) && all(projCoords <= 1);
-					float isInLightMap = (isInMap) ? shadow : 0.0f;
-
-					return float4(isInLightMap * litValues, 1);
+					return float4(shadow * litValues, 1);
 				}
 			}
 		}
