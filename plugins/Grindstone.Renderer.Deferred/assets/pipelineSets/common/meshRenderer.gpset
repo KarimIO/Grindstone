@@ -41,8 +41,8 @@ shaderBlock GsMeshRendererVertex {
 			VertexToFragment output;
 
 			float3x3 modelMat3 = (float3x3)renderInstanceUbo.modelMatrix;
-			output.normal = mul(modelMat3, normalize(input.normal));
-			output.tangent = mul(modelMat3, normalize(input.tangent));
+			output.normal = normalize(mul(modelMat3, input.normal));
+			output.tangent = normalize(mul(modelMat3, input.tangent));
 			output.texCoord0 = input.texCoord0;
 
 			float4 worldPos = mul(renderInstanceUbo.modelMatrix, float4(input.position.xyz, 1.0));
