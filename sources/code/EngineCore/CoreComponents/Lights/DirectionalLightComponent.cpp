@@ -31,7 +31,6 @@ void Grindstone::DirectionalLightComponent::Construct(Grindstone::WorldContextSe
 		lightUniformBufferObjectCi.bufferUsage = GraphicsAPI::BufferUsage::Uniform;
 		lightUniformBufferObjectCi.memoryUsage = GraphicsAPI::MemoryUsage::CPUToGPU;
 		lightUniformBufferObjectCi.bufferSize = sizeof(DirectionalLightComponent::UniformStruct);
-		directionalLightComponent.uniformBufferObject = graphicsCore->CreateBuffer(lightUniformBufferObjectCi);
 
 		std::array<GraphicsAPI::DescriptorSetLayout::Binding, 1> lightLayoutBindings{};
 		lightLayoutBindings[0].bindingId = 0;
@@ -45,17 +44,18 @@ void Grindstone::DirectionalLightComponent::Construct(Grindstone::WorldContextSe
 		};
 		directionalLightComponent.descriptorSetLayout = graphicsCore->GetOrCreateDescriptorSetLayoutFromCache(descriptorSetLayoutCreateInfo);
 
-		std::array<GraphicsAPI::DescriptorSet::Binding, 1> lightBindings{
-			GraphicsAPI::DescriptorSet::Binding::UniformBuffer( directionalLightComponent.uniformBufferObject )
-		};
-
 		GraphicsAPI::DescriptorSet::CreateInfo descriptorSetCreateInfo{
 			.debugName = "Directional Light Descriptor Set",
 			.layout = directionalLightComponent.descriptorSetLayout.Get(),
-			.bindings = lightBindings.data(),
-			.bindingCount = static_cast<uint32_t>(lightBindings.size()),
+			.bindingCount = 1u,
 		};
-		directionalLightComponent.descriptorSet = graphicsCore->CreateDescriptorSet(descriptorSetCreateInfo);
+
+		for (ImageSet& imageSet : directionalLightComponent.imageSets) {
+			imageSet.uniformBufferObject = graphicsCore->CreateBuffer(lightUniformBufferObjectCi);
+			GraphicsAPI::DescriptorSet::Binding lightBinding = GraphicsAPI::DescriptorSet::Binding::UniformBuffer(imageSet.uniformBufferObject);
+			descriptorSetCreateInfo.bindings = &lightBinding;
+			imageSet.descriptorSet = graphicsCore->CreateDescriptorSet(descriptorSetCreateInfo);
+		}
 	}
 
 	{
@@ -68,7 +68,9 @@ void Grindstone::DirectionalLightComponent::Construct(Grindstone::WorldContextSe
 		for (size_t i = 0; i < MAX_CASCADE_COUNT; ++i) {
 			std::string debugName = std::format("Directional Light Shadow Map {}", i);
 			lightUniformBufferObjectCi.debugName = debugName.c_str();
-			directionalLightComponent.shadowMapUniformBufferObjects[i] = graphicsCore->CreateBuffer(lightUniformBufferObjectCi);
+			for (ImageSet& imageSet : directionalLightComponent.imageSets) {
+				imageSet.shadowMapUniformBufferObjects[i] = graphicsCore->CreateBuffer(lightUniformBufferObjectCi);
+			}
 		}
 
 		GraphicsAPI::DescriptorSetLayout::Binding lightUboBindingLayout{
@@ -89,12 +91,14 @@ void Grindstone::DirectionalLightComponent::Construct(Grindstone::WorldContextSe
 			.bindingCount = 1
 		};
 		for (size_t i = 0; i < MAX_CASCADE_COUNT; ++i) {
-			GraphicsAPI::DescriptorSet::Binding lightUboBinding = GraphicsAPI::DescriptorSet::Binding::UniformBuffer(directionalLightComponent.shadowMapUniformBufferObjects[i]);
 
 			std::string debugName = std::format("Directional Light Shadow Descriptor Set Cascade {}", i);
-			descriptorSetCreateInfo.bindings = &lightUboBinding;
 			descriptorSetCreateInfo.debugName = debugName.c_str();
-			directionalLightComponent.shadowMapDescriptorSets[i] = graphicsCore->CreateDescriptorSet(descriptorSetCreateInfo);
+			for (ImageSet& imageSet : directionalLightComponent.imageSets) {
+				GraphicsAPI::DescriptorSet::Binding lightUboBinding = GraphicsAPI::DescriptorSet::Binding::UniformBuffer(imageSet.shadowMapUniformBufferObjects[i]);
+				descriptorSetCreateInfo.bindings = &lightUboBinding;
+				imageSet.shadowMapDescriptorSets[i] = graphicsCore->CreateDescriptorSet(descriptorSetCreateInfo);
+			}
 		}
 	}
 }
@@ -107,22 +111,27 @@ void Grindstone::DirectionalLightComponent::Destroy(Grindstone::WorldContextSet&
 			EngineCore& engineCore = EngineCore::GetInstance();
 			GraphicsAPI::Core* graphicsCore = engineCore.GetGraphicsCore();
 
-			for (size_t i = 0; i < MAX_CASCADE_COUNT; ++i) {
-				graphicsCore->DeleteDescriptorSet(directionalLightComponent.shadowMapDescriptorSets[i]);
-				graphicsCore->DeleteBuffer(directionalLightComponent.shadowMapUniformBufferObjects[i]);
-			}
+			for (ImageSet imageSet : directionalLightComponent.imageSets) {
+				for (size_t i = 0; i < MAX_CASCADE_COUNT; ++i) {
+					graphicsCore->DeleteDescriptorSet(imageSet.shadowMapDescriptorSets[i]);
+					graphicsCore->DeleteBuffer(imageSet.shadowMapUniformBufferObjects[i]);
+				}
 
-			graphicsCore->DeleteDescriptorSet(directionalLightComponent.descriptorSet);
-			graphicsCore->DeleteBuffer(directionalLightComponent.uniformBufferObject);
+				graphicsCore->DeleteDescriptorSet(imageSet.descriptorSet);
+				graphicsCore->DeleteBuffer(imageSet.uniformBufferObject);
+			}
 		}
 	);
 
-	for (size_t i = 0; i < MAX_CASCADE_COUNT; ++i) {
-		directionalLightComponent.shadowMapDescriptorSets[i] = nullptr;
-		directionalLightComponent.shadowMapUniformBufferObjects[i] = nullptr;
-	}
 	directionalLightComponent.shadowMapDescriptorSetLayout = nullptr;
-	directionalLightComponent.descriptorSet = nullptr;
 	directionalLightComponent.descriptorSetLayout = nullptr;
-	directionalLightComponent.uniformBufferObject = nullptr;
+
+	for (ImageSet imageSet : directionalLightComponent.imageSets) {
+		for (size_t i = 0; i < MAX_CASCADE_COUNT; ++i) {
+			imageSet.shadowMapDescriptorSets[i] = nullptr;
+			imageSet.shadowMapUniformBufferObjects[i] = nullptr;
+		}
+		imageSet.descriptorSet = nullptr;
+		imageSet.uniformBufferObject = nullptr;
+	}
 }

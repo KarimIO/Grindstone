@@ -99,6 +99,11 @@ EngineCore& Manager::GetEngineCore() {
 bool Manager::Initialize(const std::unordered_map<std::string, std::string>& cmdLineArgs, std::filesystem::path projectPath) {
 	this->projectPath = projectPath;
 	compiledAssetsPath = this->projectPath / "compiledAssets";
+
+	if (!std::filesystem::exists(compiledAssetsPath)) {
+		std::filesystem::create_directories(compiledAssetsPath);
+	}
+
 	engineBinariesPath = std::filesystem::current_path();
 
 	fileManager.Initialize();

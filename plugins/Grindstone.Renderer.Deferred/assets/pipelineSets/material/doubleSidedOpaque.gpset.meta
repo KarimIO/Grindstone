@@ -1,0 +1,15 @@
+{
+    "assetImporterVersion": 1,
+    "metaFileVersion": 1,
+    "defaultUuid": "e8a4f2bf-9bca-46d5-a28e-7aa8344be341",
+    "subassets": [
+        {
+            "displayName": "lit.default",
+            "address": "",
+            "subassetIdentifier": "lit.default",
+            "uuid": "e8a4f2bf-9bca-46d5-a28e-7aa8344be341",
+            "type": "GraphicsPipelineSet"
+        }
+    ],
+    "importerSettings": {}
+}

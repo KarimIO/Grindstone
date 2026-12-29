@@ -54,7 +54,7 @@ namespace Grindstone {
 	}
 }
 
-#ifdef _DEBUG
+#if true
 	#define GRIND_PROFILE_BEGIN_SESSION(name, filepath) Grindstone::Profiler::Manager::Get().BeginSession(name, filepath)
 	#define GRIND_PROFILE_END_SESSION() Grindstone::Profiler::Manager::Get().EndSession()
 	#define GRIND_PROFILE_SCOPE(name) Grindstone::Profiler::Timer grindstone_profiler_timer_##__LINE__(name)

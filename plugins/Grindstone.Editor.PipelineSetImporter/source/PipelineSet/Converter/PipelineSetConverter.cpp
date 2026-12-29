@@ -227,6 +227,8 @@ void PipelineSetConditioner::Convert(CompilationOptions options) {
 		std::set<std::filesystem::path> resolvedFiles;
 		dependenciesToProcess.insert(mainFilePath);
 
+		bool hasError = false;
+
 		while (!dependenciesToProcess.empty()) {
 			const std::filesystem::path& path = *dependenciesToProcess.begin();
 			const std::filesystem::path resolvedPath = resolvePathCallback(path);
@@ -240,7 +242,9 @@ void PipelineSetConditioner::Convert(CompilationOptions options) {
 			dependenciesToProcess.erase(path);
 		}
 
-		ResolveStateTree(logCallback, parseTree, resolvedStateTree);
+		if (!ResolveStateTree(logCallback, parseTree, resolvedStateTree)) {
+			hasError = true;
+		}
 
 		std::vector<PipelineOutput> outputFiles;
 
@@ -250,7 +254,11 @@ void PipelineSetConditioner::Convert(CompilationOptions options) {
 				PipelineOutput outputFile;
 				if (OutputPipelineSet(logCallback, compilationArtifacts, pipelineSet, outputFile)) {
 					outputFiles.emplace_back(outputFile);
+				} else {
+					hasError = true;
 				}
+			} else {
+				hasError = true;
 			}
 		}
 
@@ -260,11 +268,17 @@ void PipelineSetConditioner::Convert(CompilationOptions options) {
 				PipelineOutput outputFile;
 				if (OutputComputeSet(logCallback, compilationArtifacts, computeSet, outputFile)) {
 					outputFiles.emplace_back(outputFile);
+				} else {
+					hasError = true;
 				}
+			} else {
+				hasError = true;
 			}
 		}
 
-		writeFileCallback(mainFilePath, outputFiles);
+		if (!hasError) {
+			writeFileCallback(mainFilePath, outputFiles);
+		}
 	}
 
 	unprocessedFiles.clear();

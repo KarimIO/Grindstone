@@ -185,6 +185,11 @@ void FileManager::CleanupStaleFiles() {
 	// Create an array of all file paths in the compiled directory to filter out what we want to remove.
 	std::unordered_set<std::filesystem::path> compiledFilesToErase;
 	const std::filesystem::path& compiledAssetsPath = Editor::Manager::GetInstance().GetCompiledAssetsPath();
+
+	if (!std::filesystem::exists(compiledAssetsPath)) {
+		return;
+	}
+
 	GetCompiledFilePaths(std::filesystem::directory_iterator(compiledAssetsPath), compiledFilesToErase);
 
 	for (MountPoint& mountPointEntry : mountedDirectories) {

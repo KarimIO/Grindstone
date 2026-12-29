@@ -52,13 +52,18 @@ namespace Grindstone {
 		Math::Float3 color = Math::Float3(1.0f, 1.0f, 1.0f);
 		float intensity = 100.0f;
 
-		GraphicsAPI::Buffer* uniformBufferObject = nullptr;
-		GraphicsAPI::DescriptorSet* descriptorSet = nullptr;
 		GraphicsAPI::DescriptorSetLayoutRef descriptorSetLayout;
-
-		GraphicsAPI::Buffer* shadowMapUniformBufferObjects[MAX_CASCADE_COUNT];
-		GraphicsAPI::DescriptorSet* shadowMapDescriptorSets[MAX_CASCADE_COUNT];
 		GraphicsAPI::DescriptorSetLayoutRef shadowMapDescriptorSetLayout;
+
+		struct ImageSet {
+			GraphicsAPI::Buffer* uniformBufferObject = nullptr;
+			GraphicsAPI::DescriptorSet* descriptorSet = nullptr;
+
+			GraphicsAPI::Buffer* shadowMapUniformBufferObjects[MAX_CASCADE_COUNT];
+			GraphicsAPI::DescriptorSet* shadowMapDescriptorSets[MAX_CASCADE_COUNT];
+		};
+
+		std::array<ImageSet, 3> imageSets;
 
 		REFLECT("DirectionalLight")
 	};

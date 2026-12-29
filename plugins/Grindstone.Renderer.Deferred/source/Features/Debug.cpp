@@ -7,11 +7,17 @@
 #include <Grindstone.Renderer.Deferred/include/DeferredRendererCommon.hpp>
 #include <Grindstone.Renderer.Deferred/include/Features/Debug.hpp>
 #include <Grindstone.Renderer.Deferred/include/Features/Gbuffer.hpp>
+#include <EngineCore/CoreComponents/Transform/TransformComponent.hpp>
+#include <EngineCore/CoreComponents/Lights/DirectionalLightComponent.hpp>
 
 struct DebugUboData {
 	uint32_t mode;
-	float nearDistance;
-	float farDistance;
+	uint32_t dummy[3];
+	float distances[4]; // near, far, dummy, dummy
+	Grindstone::DirectionalLightComponent::ShadowData shadowData[Grindstone::DirectionalLightComponent::MAX_CASCADE_COUNT];
+	float cascadeDistances[Grindstone::DirectionalLightComponent::MAX_CASCADE_COUNT];
+	Grindstone::Math::Matrix4 cameraViewMatrix;
+	uint32_t cascadeCount;
 };
 
 void Grindstone::Renderer::Debug::Initialize() {
@@ -133,6 +139,8 @@ void Grindstone::Renderer::Debug::Bind(
 				const Grindstone::Renderer::RenderGraphFrameResources& frameResources,
 				Grindstone::Renderer::RenderGraphBuilderResourceRef& data
 			) {
+				auto& worldContextSet = cxt.worldContextSet;
+
 				GraphicsAPI::CommandBuffer* commandBuffer = cxt.commandBuffer;
 				uint32_t swapchainIndex = cxt.swapchainIndex;
 
@@ -150,11 +158,30 @@ void Grindstone::Renderer::Debug::Bind(
 				float projection_43 = projectionMatrix[3][2];
 				float projection_33 = projectionMatrix[2][2];
 
+				float nearDist = projection_43 / (projection_33);
+				float farDist = projection_43 / (projection_33 + 1.0f);
+
 				DebugUboData debugData{
 					.mode = static_cast<uint32_t>(renderMode),
-					.nearDistance = projection_43 / (projection_33 - 1.0f),
-					.farDistance = projection_43 / (projection_33 + 1.0f)
+					.distances = {nearDist, farDist}
 				};
+				
+				auto dirLightView = worldContextSet->GetEntityRegistry().view<const entt::entity, const TransformComponent, DirectionalLightComponent>();
+				dirLightView.each(
+					[&](const entt::entity entityHandle, const TransformComponent& transformComponent, DirectionalLightComponent& directionalLightComponent) {
+						const ECS::Entity entity(entityHandle, worldContextSet);
+
+						debugData.cameraViewMatrix = directionalLightComponent.debugCameraViewMatrix;
+						debugData.cascadeCount = directionalLightComponent.cascadeCount;
+
+						for (size_t i = 0; i < 8; ++i) {
+							glm::mat4 projView = directionalLightComponent.shadowProjViewMatrix[i];;
+							debugData.cascadeDistances[i] = directionalLightComponent.cascadeDistances[i];
+							debugData.shadowData[i].shadowMatrix = projView;
+							debugData.shadowData[i].shadowRenderArea = directionalLightComponent.shadowRenderArea[i];
+						}
+					}
+				);
 
 				debugDataUniformBuffer[swapchainIndex]->UploadData(&debugData);
 

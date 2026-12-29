@@ -34,6 +34,7 @@ void Grindstone::Renderer::Gbuffer::Bind(
 				RenderGraphBuilderResourceRef albedoRef = renderPass.WriteColorAttachment(attachmentAlbedo, GraphicsAPI::LoadOp::Clear, GraphicsAPI::ClearColor(0.0f, 0.0f, 0.0f, 0.0f));
 				RenderGraphBuilderResourceRef normalRef = renderPass.WriteColorAttachment(attachmentNormal, GraphicsAPI::LoadOp::Clear, GraphicsAPI::ClearColor(0.0f, 0.0f, 0.0f, 0.0f));
 				RenderGraphBuilderResourceRef specularRoughnessRef = renderPass.WriteColorAttachment(attachmentSpecularRoughness, GraphicsAPI::LoadOp::Clear, GraphicsAPI::ClearColor(0.0f, 0.0f, 0.0f, 0.0f));
+				RenderGraphBuilderResourceRef litImgRef = renderPass.WriteColorAttachment(attachmentlighting, GraphicsAPI::LoadOp::Clear, GraphicsAPI::ClearColor(0.0f, 0.0f, 0.0f, 1.0f));
 				RenderGraphBuilderResourceRef depthRef = renderPass.WriteDepthStencilAttachment(attachmentDepthStencil, GraphicsAPI::LoadOp::Clear, GraphicsAPI::ClearDepthStencil(1.0f, 0u));
 
 				return Grindstone::Renderer::GbufferData{
@@ -41,6 +42,7 @@ void Grindstone::Renderer::Gbuffer::Bind(
 					.normalRef = normalRef,
 					.specularRoughnessRef = specularRoughnessRef,
 					.depthRef = depthRef,
+					.sceneColorRef = litImgRef
 				};
 			},
 			[projectionMatrix, viewMatrix, pushGeometryRenderingStatsCallback](

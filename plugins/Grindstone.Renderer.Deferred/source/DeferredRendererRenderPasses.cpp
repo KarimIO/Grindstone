@@ -66,11 +66,12 @@ static Grindstone::GraphicsAPI::RenderPass* CreateSsaoBlurRenderPass(Grindstone:
 }
 
 static Grindstone::GraphicsAPI::RenderPass* CreateGbufferRenderPass(Grindstone::GraphicsAPI::Core* graphicsCore, Grindstone::RenderPassRegistry* rpRegistry) {
-	const int gbufferColorCount = 3;
+	const int gbufferColorCount = 4;
 	std::array<GraphicsAPI::RenderPass::AttachmentInfo, gbufferColorCount> gbufferColorAttachments{};
 	gbufferColorAttachments[0] = { GraphicsAPI::Format::R8G8B8A8_UNORM, true }; // Albedo
 	gbufferColorAttachments[1] = { GraphicsAPI::Format::R16G16B16A16_SNORM, true }; // Normal
 	gbufferColorAttachments[2] = { GraphicsAPI::Format::R8G8B8A8_UNORM, true }; // Specular RGB + Roughness Alpha
+	gbufferColorAttachments[3] = { GraphicsAPI::Format::R16G16B16A16_SNORM, true }; // Emissive
 
 	GraphicsAPI::RenderPass::CreateInfo gbufferRenderPassCreateInfo{};
 	gbufferRenderPassCreateInfo.debugName = "GBuffer Render Pass";
@@ -81,7 +82,6 @@ static Grindstone::GraphicsAPI::RenderPass* CreateGbufferRenderPass(Grindstone::
 	Grindstone::GraphicsAPI::RenderPass* rp = graphicsCore->CreateRenderPass(gbufferRenderPassCreateInfo);
 	rpRegistry->RegisterRenderpass(gbufferRenderPassKey, rp);
 	rpRegistry->RegisterRenderpass(geometryOpaqueRenderPassKey, rp);
-	rpRegistry->RegisterRenderpass(geometryTransparentRenderPassKey, rp);
 	rpRegistry->RegisterRenderpass(geometryUnlitRenderPassKey, rp);
 	return rp;
 }
@@ -115,6 +115,7 @@ static Grindstone::GraphicsAPI::RenderPass* CreateLightingRenderPass(Grindstone:
 	memcpy(lightingRenderPassCreateInfo.debugColor, debugColor, sizeof(float) * 4);
 	Grindstone::GraphicsAPI::RenderPass* rp = graphicsCore->CreateRenderPass(lightingRenderPassCreateInfo);
 	rpRegistry->RegisterRenderpass(lightingRenderPassKey, rp);
+	rpRegistry->RegisterRenderpass(geometryTransparentRenderPassKey, rp);
 	return rp;
 }
 

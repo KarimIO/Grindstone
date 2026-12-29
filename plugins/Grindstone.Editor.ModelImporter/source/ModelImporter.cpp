@@ -1,21 +1,19 @@
+#include <fstream>
 #include <iostream>
 #include <string>
-#include <fstream>
-#include <chrono>
 
+#include <assimp/GltfMaterial.h>
 #include <assimp/Importer.hpp>
-#include <assimp/scene.h>
 #include <assimp/postprocess.h>
-
-#include <glm/glm.hpp>
+#include <assimp/scene.h>
 
 #include <Common/Formats/Animation.hpp>
 #include <Common/Formats/Rig.hpp>
-#include <EditorCommon/ResourcePipeline/MetaFile.hpp>
 #include <Common/Logger.hpp>
+#include <Editor/EditorManager.hpp>
+#include <EditorCommon/ResourcePipeline/MetaFile.hpp>
 #include <EngineCore/Assets/AssetManager.hpp>
 #include <EngineCore/Utils/Utilities.hpp>
-#include <Editor/EditorManager.hpp>
 
 #include <Grindstone.Editor.ModelImporter/include/ModelImporter.hpp>
 #include <Grindstone.Editor.ModelImporter/include/ModelMaterialImporter.hpp>
@@ -24,7 +22,7 @@
 using namespace Grindstone::Editor::Importers;
 
 using BoneIndex = uint32_t;
-using VertexIndex = uint16_t;
+using VertexIndex = uint32_t;
 BoneIndex invalidBoneIndex = std::numeric_limits<BoneIndex>::max();
 
 struct BoneInfo {
@@ -109,8 +107,8 @@ private:
 	void AddBoneData(OutputMesh& outputMesh, unsigned int vertexId, BoneIndex boneId, float vertexWeight);
 	void InitSubmeshes(aiMesh* inputMesh, OutputMesh& outputMesh, bool hasBones);
 	void ProcessVertices(aiMesh* inputMesh, OutputMesh& outputMesh);
-	void WritePrefab();
-	void WriteMesh(size_t index, const OutputMesh& mesh);
+	bool WritePrefab();
+	bool WriteMesh(size_t index, const OutputMesh& mesh);
 };
 
 static void OutputVertexArray(std::ofstream& output, const std::vector<BoneIndex>& vertexArray) {
@@ -447,6 +445,24 @@ static void JoinMeshBones(const aiMesh* mesh, std::map<std::string, BoneInfo>& s
 	}
 }
 
+static bool TryGetExplicitAlphaMode(aiMaterial* material, AlphaMode& mode) {
+	aiString modeString;
+	if (material->Get(AI_MATKEY_GLTF_ALPHAMODE, modeString) != AI_SUCCESS) {
+		mode = AlphaMode::Opaque;
+		return false;
+	}
+
+	if (strcmp(modeString.C_Str(), "MASK") == 0) {
+		mode = AlphaMode::Cutoff;
+	} else if (strcmp(modeString.C_Str(), "BLEND") == 0) {
+		mode = AlphaMode::Blend;
+	} else {
+		mode = AlphaMode::Opaque;
+	}
+
+	return true;
+}
+
 void ModelImporter::ProcessMaterial(size_t materialIndex, aiMaterial* inputMaterial) {
 	aiString Path;
 	StandardMaterialCreateInfo newMaterial;
@@ -456,26 +472,67 @@ void ModelImporter::ProcessMaterial(size_t materialIndex, aiMaterial* inputMater
 
 	if (name.length == 0) {
 		name = "Material_" + std::to_string(materialIndex);
+	} else {
+		name = std::string("Material_") + name.C_Str();
 	}
 
+	std::string nameStr(name.C_Str());
+
+	std::string nameToLower = Grindstone::Utils::ToLower(nameStr);
+
+	TryGetExplicitAlphaMode(inputMaterial, newMaterial.alphaMode);
+
+	bool doubleSided = false;
+	aiReturn hasDoubleSided = inputMaterial->Get(AI_MATKEY_TWOSIDED, doubleSided);
+	newMaterial.doubleSided = doubleSided != 0 || (nameToLower.find("doublesided") != std::string::npos || nameToLower.find("twosided") != std::string::npos);
+	
 	newMaterial.albedoPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_DIFFUSE);
-	newMaterial.normalPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_NORMALS);
-	newMaterial.specularPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_METALNESS);
-	newMaterial.roughnessPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_SHININESS);
+	newMaterial.normalPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_NORMAL_CAMERA);
+	if (newMaterial.normalPath.empty()) {
+		newMaterial.normalPath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_NORMALS);
+	}
+	newMaterial.emissivePath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_EMISSION_COLOR);
+	if (newMaterial.emissivePath.empty()) {
+		newMaterial.emissivePath = GetTexturePath(baseFolderPath, inputMaterial, aiTextureType_EMISSIVE);
+	}
+
+	std::array<aiTextureType, 6> ormTextureTypes = {
+		aiTextureType_DIFFUSE_ROUGHNESS,
+		aiTextureType_METALNESS,
+		aiTextureType_SPECULAR,
+		aiTextureType_SHININESS, 
+		aiTextureType_AMBIENT,
+		aiTextureType_UNKNOWN
+	};
+
+	for (aiTextureType textureType : ormTextureTypes) {
+		newMaterial.occlusionRoughnessMetalnessPath = GetTexturePath(baseFolderPath, inputMaterial, textureType);
+		if (!newMaterial.occlusionRoughnessMetalnessPath.empty()) {
+			break;
+		}
+	}
 
 	aiColor4D diffuse_color;
 	if (AI_SUCCESS == aiGetMaterialColor(inputMaterial, AI_MATKEY_COLOR_DIFFUSE, &diffuse_color)) {
 		memcpy(&newMaterial.albedoColor, &diffuse_color, sizeof(float) * 4);
 	}
 
-	aiColor4D metalness;
-	if (AI_SUCCESS == aiGetMaterialColor(inputMaterial, AI_MATKEY_COLOR_SPECULAR, &metalness)) {
-		newMaterial.metalness = metalness.r;
+	aiColor4D metalnessColor;
+	float metalnessFactor;
+	if (AI_SUCCESS == aiGetMaterialFloat(inputMaterial, AI_MATKEY_METALLIC_FACTOR, &metalnessFactor)) {
+		newMaterial.metalness = metalnessFactor;
+	}
+	else if (AI_SUCCESS == aiGetMaterialColor(inputMaterial, AI_MATKEY_COLOR_SPECULAR, &metalnessColor)) {
+		newMaterial.metalness = metalnessColor.r;
 	}
 
-	aiColor4D roughness;
-	if (AI_SUCCESS == aiGetMaterialColor(inputMaterial, AI_MATKEY_COLOR_AMBIENT, &roughness)) {
-		newMaterial.roughness = roughness.r;
+	aiColor4D roughnessColor;
+	float roughnessFactor;
+	if (AI_SUCCESS == aiGetMaterialFloat(inputMaterial, AI_MATKEY_ROUGHNESS_FACTOR, &roughnessFactor)) {
+		newMaterial.roughness = roughnessFactor;
+	}
+	else if (AI_SUCCESS == aiGetMaterialColor(inputMaterial, AI_MATKEY_COLOR_AMBIENT, &roughnessColor)) {
+		newMaterial.roughness = roughnessColor.r;
 	}
 
 	newMaterial.materialName = name.C_Str();
@@ -517,6 +574,10 @@ void ModelImporter::ProcessVertices(aiMesh* inputMesh, OutputMesh& outputMesh) {
 	const aiVector3D zeroVector(0.0f, 0.0f, 0.0f);
 
 	for (unsigned int vertexIterator = 0; vertexIterator < inputMesh->mNumVertices; vertexIterator++) {
+		GS_ASSERT(inputMesh->HasNormals());
+		GS_ASSERT(inputMesh->HasTangentsAndBitangents());
+		GS_ASSERT(inputMesh->HasPositions());
+
 		const aiVector3D* aiPos = &(inputMesh->mVertices[vertexIterator]);
 		const aiVector3D* aiNormal = &(inputMesh->mNormals[vertexIterator]);
 		const aiVector3D* aiTangent = &(inputMesh->mTangents[vertexIterator]);
@@ -835,6 +896,7 @@ void ModelImporter::Import(Grindstone::Editor::AssetRegistry& assetRegistry, Gri
 
 	Assimp::Importer importer;
 	int importFlags =
+		aiProcess_JoinIdenticalVertices |
 		aiProcess_CalcTangentSpace |
 		aiProcess_GenSmoothNormals |
 		aiProcess_Triangulate |
@@ -898,6 +960,8 @@ void ModelImporter::Import(Grindstone::Editor::AssetRegistry& assetRegistry, Gri
 	}
 
 	glm::mat4 globalInverseTransform = glm::inverse(AiMatToGlm(scene->mRootNode->mTransformation));
+
+	bool hasFailed = false;
 
 	outputMaterialUuids.resize(scene->mNumMaterials);
 	for (unsigned int materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex) {
@@ -978,18 +1042,27 @@ void ModelImporter::Import(Grindstone::Editor::AssetRegistry& assetRegistry, Gri
 		}
 	}
 
-	importer.FreeScene();
-
 	for (size_t meshIndex = 0; meshIndex < outputMeshes.size(); meshIndex++) {
 		const OutputMesh& mesh = outputMeshes[meshIndex];
-		WriteMesh(meshIndex, mesh);
+		if (!WriteMesh(meshIndex, mesh)) {
+			hasFailed = true;
+		}
 	}
 
 	if (shouldImportScene) {
-		WritePrefab();
+		if (!WritePrefab()) {
+			hasFailed = true;
+		}
 	}
 
-	metaFile.Save(modelImporterVersion);
+	importer.FreeScene();
+
+	if (hasFailed) {
+		GPRINT_ERROR(Grindstone::LogSource::EditorImporter, "Unable to import file: {}", path.string());
+	}
+	else {
+		metaFile.Save(modelImporterVersion);
+	}
 }
 
 inline static void WriteComponentHeader(std::ofstream& output, const char* name) {
@@ -1022,7 +1095,7 @@ static std::ostream& operator<<(std::ostream& output, const aiColor3D& vector) {
 	return output;
 }
 
-void ModelImporter::WritePrefab() {
+bool ModelImporter::WritePrefab() {
 	std::string subassetName = path.filename().string();
 	size_t dotPos = subassetName.find('.');
 	if (dotPos != std::string::npos) {
@@ -1033,6 +1106,9 @@ void ModelImporter::WritePrefab() {
 
 	std::filesystem::path meshOutputPath = assetRegistry->GetCompiledAssetsPath() / outUuid.ToString();
 	std::ofstream output(meshOutputPath, std::ios::binary);
+	if (output.fail()) {
+		return false;
+	}
 
 	output << "{\n\t\"name\": \"" << subassetName << "\",\n\t\"entities\": [\n";
 	for (size_t nodeIndex = 0; nodeIndex < outputNodes.size(); ++nodeIndex) {
@@ -1147,10 +1223,11 @@ void ModelImporter::WritePrefab() {
 	}
 
 	output << "\t]\n}\n";
+	return true;
 
 }
 
-void ModelImporter::WriteMesh(size_t index, const OutputMesh& mesh) {
+bool ModelImporter::WriteMesh(size_t index, const OutputMesh& mesh) {
 	const std::string& subassetName = mesh.name;
 
 	Grindstone::Uuid outUuid = metaFile.GetOrCreateSubassetUuid(subassetName, Grindstone::AssetType::Mesh3d);
@@ -1192,7 +1269,8 @@ void ModelImporter::WriteMesh(size_t index, const OutputMesh& mesh) {
 	std::ofstream output(meshOutputPath, std::ios::binary);
 
 	if (!output.is_open()) {
-		throw std::runtime_error(std::string("Failed to open ") + meshOutputPath.string());
+		GPRINT_ERROR(Grindstone::LogSource::EditorImporter, "Failed to open {}", meshOutputPath.string());
+		return false;
 	}
 
 	//  - Output File MetaData
@@ -1221,6 +1299,7 @@ void ModelImporter::WriteMesh(size_t index, const OutputMesh& mesh) {
 	output.close();
 
 	assetManager->QueueReloadAsset(Grindstone::AssetType::Mesh3d, outUuid);
+	return true;
 }
 
 void Grindstone::Editor::Importers::ImportModel(Grindstone::Editor::AssetRegistry& assetRegistry, Grindstone::Assets::AssetManager& assetManager, const std::filesystem::path& path) {

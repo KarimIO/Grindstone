@@ -40,6 +40,10 @@ void SceneManager::LoadDefaultScene() {
 }
 
 Scene* SceneManager::LoadScene(Grindstone::Uuid uuid) {
+	Grindstone::EngineCore& engineCore = Grindstone::EngineCore::GetInstance();
+	Grindstone::WorldContextManager* cxtMgr = engineCore.GetWorldContextManager();
+	cxtMgr->GetActiveWorldContextSet()->GetEntityRegistry().clear();
+
 	CloseActiveScenes();
 	return LoadSceneAdditively(uuid);
 }

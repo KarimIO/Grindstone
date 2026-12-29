@@ -14,8 +14,8 @@
 #include <Grindstone.Renderer.Deferred/include/Features/Lighting.hpp>
 #include <Grindstone.Renderer.Deferred/include/Features/ScreenSpaceReflections.hpp>
 #include <Grindstone.Renderer.Deferred/include/Features/Shadow.hpp>
-#include <Grindstone.Renderer.Deferred/include/Features/Sky.hpp>
 #include <Grindstone.Renderer.Deferred/include/Features/Skinning.hpp>
+#include <Grindstone.Renderer.Deferred/include/Features/Sky.hpp>
 #include <Grindstone.Renderer.Deferred/include/Features/Smaa.hpp>
 #include <Grindstone.Renderer.Deferred/include/Features/Tonemap.hpp>
 #include <Grindstone.Renderer.Deferred/include/Features/Unlit.hpp>
