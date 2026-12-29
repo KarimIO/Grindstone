@@ -66,20 +66,21 @@ shaderBlock GsMeshRendererFragmentOutput {
 
 shaderBlock GsTransformNormalToWorldSpace {
 	shaderHlsl {
-		float3 TransformNormalToWorldSpace(float3 vertexNormalValue, float3 normalTextureSample, float3 vertexTangentValue) {
-			float3 bumpMapNormal = normalTextureSample;
-			if (all(normalTextureSample == float3(0, 0, 0))) {
-				return vertexNormalValue;
-			}
+		float3 TransformNormalToWorldSpace(float3 vertexNormalValue, float3 tangentSpaceNormal, float3 vertexTangentValue) {
+			float3 N = normalize(vertexNormalValue);
+			float3 T = normalize(vertexTangentValue - dot(vertexTangentValue, N) * N);
+			float3 B = cross(N, T);
+			return normalize(tangentSpaceNormal.x * T + tangentSpaceNormal.y * B + tangentSpaceNormal.z * N);
+		}
+	}
+}
 
-			float3 newNormal = normalize(vertexNormalValue);
-			float3 newTangent = normalize(vertexTangentValue);
-			newTangent = normalize(newTangent - dot(newTangent, newNormal) * newNormal);
-			float3 bitangent = cross(newTangent, newNormal);
-			bumpMapNormal = 2.0 * bumpMapNormal - float3(1.0, 1.0, 1.0);
-			bumpMapNormal = float3(-bumpMapNormal.xy, bumpMapNormal.z);
-			float3x3 tangentBitangentNormalMatrix = float3x3(newTangent, bitangent, newNormal);
-			return normalize(mul(bumpMapNormal, tangentBitangentNormalMatrix));
+shaderBlock GsUnpackNormalBC5 {
+	shaderHlsl {
+		float3 UnpackNormalBC5(float2 rg) {
+			float2 xy = rg * 2.0f - float2(1.0f, 1.0f);
+			float z = sqrt(saturate(1.0 - dot(xy, xy)));
+			return float3(xy, z);
 		}
 	}
 }

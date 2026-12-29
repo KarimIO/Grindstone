@@ -46,6 +46,7 @@ pipelineSet "lit.doubleSidedOpaque" {
 
 			requiresBlocks [
 				GsMeshRendererVertex,
+				GsUnpackNormalBC5,
 				GsTransformNormalToWorldSpace
 			]
 
@@ -86,20 +87,19 @@ pipelineSet "lit.doubleSidedOpaque" {
 					float metalness = occlusionRoughnessMetalness.b;
 
 					float3 specular = lerp(float3(0.04, 0.04, 0.04), albedo.rgb, metalness);
-					textureSpaceNormal.x = 1 - textureSpaceNormal.x;
-					textureSpaceNormal.y = 1 - textureSpaceNormal.y;
-					textureSpaceNormal.z = sqrt(1 - (textureSpaceNormal.x * textureSpaceNormal.x + textureSpaceNormal.y * textureSpaceNormal.y));
-					float3 worldSpaceNormal = TransformNormalToWorldSpace(normalize(input.normal), normalize(textureSpaceNormal), normalize(input.tangent));
-
+					textureSpaceNormal = UnpackNormalBC5(textureSpaceNormal.xy);
+					
+					float3 worldSpaceNormal = TransformNormalToWorldSpace(input.normal, textureSpaceNormal, input.tangent);
+					
 					if (!isFrontFace) {
-						input.normal *= -1;
+						worldSpaceNormal = -worldSpaceNormal;
 					}
 
 					FragmentOutput output = (FragmentOutput)0;
 					output.gbufferAlbedoMatID = albedo;
-					output.gbufferNormal = float4(normalize(input.normal), occlusion);
+					output.gbufferNormal = float4(worldSpaceNormal, occlusion);
 					output.gbufferSpecularRoughness = float4(specular, roughness);
-					output.gbufferEmissive = float4(saturate(emissive.rgb) * 0.000000000000000001, 1);
+					output.gbufferEmissive = float4(emissive.rgb, 1);
 					return output;
 				}
 			}

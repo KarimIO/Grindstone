@@ -46,6 +46,7 @@ pipelineSet "lit.cutout" {
 
 			requiresBlocks [
 				GsMeshRendererVertex,
+				GsUnpackNormalBC5,
 				GsTransformNormalToWorldSpace
 			]
 
@@ -87,11 +88,12 @@ pipelineSet "lit.cutout" {
 					float metalness = occlusionRoughnessMetalness.b;
 
 					float3 specular = lerp(float3(0.04, 0.04, 0.04), albedo.rgb, metalness);
+					textureSpaceNormal = UnpackNormalBC5(textureSpaceNormal.xy);
 					float3 worldSpaceNormal = TransformNormalToWorldSpace(input.normal, textureSpaceNormal, input.tangent);
 
 					FragmentOutput output = (FragmentOutput)0;
 					output.gbufferAlbedoMatID = albedo;
-					output.gbufferNormal = float4(worldSpaceNormal, 1);
+					output.gbufferNormal = float4(worldSpaceNormal, occlusion);
 					output.gbufferSpecularRoughness = float4(specular, roughness);
 					output.gbufferEmissive = float4(emissive.rgb, 1);
 					return output;

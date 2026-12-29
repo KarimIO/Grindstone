@@ -32,6 +32,7 @@ pipelineSet "Translucent" {
 
 			requiresBlocks [
 				GsMeshRendererVertex,
+				GsUnpackNormalBC5,
 				GsTransformNormalToWorldSpace
 			]
 
@@ -47,6 +48,8 @@ pipelineSet "Translucent" {
 
 					float4 emissive = emissiveTexture.Sample(textureSampler, input.texCoord0);
 					float3 textureSpaceNormal = normalTexture.Sample(textureSampler, input.texCoord0).rgb;
+					textureSpaceNormal = UnpackNormalBC5(textureSpaceNormal.xy);
+
 					float3 occlusionRoughnessMetalness = occlusionRoughnessMetalnessTexture.Sample(textureSampler, input.texCoord0).rgb;
 					float occlusion = occlusionRoughnessMetalness.r;
 					float roughness = occlusionRoughnessMetalness.g;
